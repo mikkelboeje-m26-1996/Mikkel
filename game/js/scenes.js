@@ -90,8 +90,8 @@ export function plaza() {
 }
 export function track(lanes) {
   const s = base('#1a2350', '#c4607c', '#7a4470', 22, 70); stars(s, 40); mountains(s, '#46305f', -44); floor(s, '#3f7a46', '#366b3d', 90, 90, 'noise', 14);
-  const w = lanes * 1.35 + 1, r = new T.Mesh(new T.PlaneGeometry(w, 30, 4, 20), mat('#fff', { map: tex('noise', '#b98a5e', '#b98a5e', 3, 14) })); r.rotation.x = -Math.PI / 2; r.position.set(0, .02, -10); s.add(r);
-  const ln = new T.Mesh(new T.BoxGeometry(w, .06, .8), mat('#fff', { map: tex('check', '#f3ecd8', '#17142a', w / 2 | 0 || 1, 1) })); ln.position.set(0, .05, -20); s.add(ln);
+  const w = lanes * 1.35 + 1, r = new T.Mesh(new T.PlaneGeometry(w, 30, 4, 20), mat('#fff', { map: tex('noise', '#b98a5e', '#b98a5e', 3, 14) })); r.rotation.x = -Math.PI / 2; r.position.set(0, .14, -10); s.add(r);
+  const ln = new T.Mesh(new T.BoxGeometry(w, .06, .8), mat('#fff', { map: tex('check', '#f3ecd8', '#17142a', w / 2 | 0 || 1, 1) })); ln.position.set(0, .2, -20); s.add(ln);
   for (let i = 0; i < 12; i++) for (const k of [-1, 1]) { const x = k * (w / 2 + 1.4 + i % 3 * .9), z = 3 - i * 2.4, h = 2 + i % 3 * .7; const c = new T.Mesh(new T.ConeGeometry(.9, h, 5), mat(i % 2 ? '#2c5c3b' : '#38734a')); c.position.set(x, h / 2 + .4, z); const b = new T.Mesh(new T.CylinderGeometry(.14, .18, .6, 5), mat('#5a3a2a')); b.position.set(x, .3, z); s.add(c, b); }
   const p = portal(3.4); p.position.set(0, 4.5, -29); s.add(p); return { scene: s, portal: p, w };
 }
