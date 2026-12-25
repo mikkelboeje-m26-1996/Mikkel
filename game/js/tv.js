@@ -298,19 +298,20 @@ const hangY = l => [-1.5, 4.5, 5.9, 7.3][l], alive = () => teams.filter(t => t.l
 async function lava() {
   clear(); const out = []; let x = 0; for (const t of teams) { t.w = t.m.length * 1.25; t.x = x + t.w / 2; x += t.w + 1.1; } const W = x - 1.1; teams.forEach(t => t.x -= W / 2);
   const loc = S.setScene(S.cavern(W)), B = place(M.birkir(), 0, 1.4, -7, 0, 1.25); let roar = 0, jump = 0; const wire = M.mat('#b9b4c8');
-  const dist = () => Math.max(13.2, (W / 2 + 1.6) / (.414 * S.cam.aspect)), wide = (cut) => S.camTo(V(0, 5.8, dist()), V(0, 5.5, 0), 2, cut), near = (t, panel = .23) => { const d = dist() * 1.02, H = .828 * d, c = t.ty + 1.55 + .15 * H - (.5 - panel) * H; S.camTo(V(t.x * .6, Math.max(4, c * .85), d), V(t.x * .55, c, 0), 2.5); }      // leaves room for the arrow between the question box and the pair
+  const dist = () => Math.max(13.2, (W / 2 + 1.6) / (.414 * S.cam.aspect)), wide = (cut) => S.camTo(V(0, 5.8, dist()), V(0, 5.5, 0), 2, cut), near = (t, panel = .23) => { const d = panel > .3 ? 12.3 : 9.4, H = .828 * d, c = t.ty + .4 + .18 * H - (.5 - panel) * H; S.camTo(V(t.x, Math.max(3.4, c * .9), d), V(t.x, c, 0), 2.5); }      // leaves room for the arrow between the question box and the pair
  ;
   const { Mesh, CylinderGeometry, Group } = await import('../lib/three.js');
   for (const t of teams) {
     t.y = t.ty = hangY(LIVES); t.gone = false;
-    t.m.forEach((p, i) => { const g = p.rig = new Group(); fresh(p); p.obj.scale.setScalar(.8); g.add(p.obj); g.rotation.z = Math.PI; p.hx = t.x + (i - (t.m.length - 1) / 2) * 1.25; S.scene().add(g); p.rope = new Mesh(new CylinderGeometry(.04, .04, 1, 4), wire); const loop = new Mesh(new CylinderGeometry(.34, .34, .14, 7), wire); loop.position.y = .32; g.add(loop); S.scene().add(p.rope); p.nameTag = S.label(g, p.name, { h: .75 }); });
+    t.m.forEach((p, i) => { const g = p.rig = new Group(); fresh(p); p.obj.scale.setScalar(.8); g.add(p.obj); g.rotation.z = Math.PI; p.hx = t.x + (i - (t.m.length - 1) / 2) * 1.25; S.scene().add(g); p.rope = new Mesh(new CylinderGeometry(.04, .04, 1, 4), wire); const loop = new Mesh(new CylinderGeometry(.34, .34, .14, 7), wire); loop.position.y = .32; g.add(loop); S.scene().add(p.rope); p.nameTag = S.label(g, p.name, { h: -(p.obj.userData.height * .8 + .78) }); });
   }
   // whose turn is it? A big arrow above the pair, and everybody else goes dark
   const spot = new Group(); S.scene().add(spot); spot.visible = false; let active = null; S.label(spot, '', { h: 0, cls: 'arrow' }).innerHTML = '<svg viewBox="0 0 60 64"><path d="M20 4h20v28h16L30 60 4 32h16z"/></svg>';
   const setActive = t => { active = t; spot.visible = !!t; teams.forEach(m => m.m.forEach(p => { p.nameTag.classList.toggle('team', m === t); for (const q of p.obj.userData.mats) { q.userData.c ||= q.color.clone(); q.color.copy(q.userData.c).multiplyScalar(!t || m === t ? 1 : .32); } })); };
   loc.update = (dt, t) => {
-    loc.lava(t); if (active) spot.position.set(active.x, active.y + 1.25, 0); jump = Math.max(0, jump - dt * .75 * FAST);
-    if (jump > .12) { const d = V(0, 0, -1).applyQuaternion(S.cam.quaternion), q = S.cam.position.clone().addScaledVector(d, 3.4); q.y -= 2.95; B.position.lerp(q, Math.min(1, dt * 22)); B.scale.setScalar(1.05); } else { B.position.lerp(V(0, 1.4, -7), Math.min(1, dt * 9)); B.scale.setScalar(1.25); }
+    loc.lava(t); const side = active ? active.x + (active.x > 0 ? -5.4 : 5.4) : 0; loc.isle.position.x += (side - loc.isle.position.x) * Math.min(1, dt * 2.5);     // Birkir's rock glides aside, so he never hides the pair
+    if (active) spot.position.set(active.x, active.y + .42, 0); jump = Math.max(0, jump - dt * .75 * FAST);
+    if (jump > .12) { const d = V(0, 0, -1).applyQuaternion(S.cam.quaternion), q = S.cam.position.clone().addScaledVector(d, 3.4); q.y -= 2.95; B.position.lerp(q, Math.min(1, dt * 22)); B.scale.setScalar(1.05); } else { B.position.lerp(V(loc.isle.position.x, 1.4, -7), Math.min(1, dt * 9)); B.scale.setScalar(1.25); }
     M.animBirkir(B, t, { talk: talker === 'birkir' ? 1 : 0, roar: Math.max(roar, jump > .12 ? 1 : 0) });
     for (const m of teams) { m.y += (m.ty - m.y) * Math.min(1, dt * (m.gone ? 3.2 : 2.2)); m.m.forEach((p, i) => { const s = Math.sin(t * 1.4 + i + m.x) * .06; p.rig.position.set(p.hx + s * 2, m.y, 0); p.rig.rotation.z = Math.PI + s; p.rig.visible = m.y > -1.2; M.pose(p.obj, m.gone || m.shock ? 'flail' : 'hang', t); const L = Math.max(.01, 8.5 - m.y); p.rope.visible = !m.gone; p.rope.scale.y = L; p.rope.position.set(p.hx + s, m.y + L / 2, 0); }); }
   };
@@ -356,11 +357,11 @@ async function lava() {
     if (!deck.length) deck = shuffle(C.QUESTIONS); const q = deck.pop(), title = fill(q[0], subj.name); draw(T);
     alive().forEach(t => t.m.forEach(p => show(p, ...wait(t === T ? 'Your turn!' : 'Relax for a moment'))));
     if (Q.coins >= PRICE) {
-      setActive(Q); near(Q); panel(`<h2>${esc(Q.name)} is rich enough to be dangerous</h2><p>Will they spend ${PRICE} coins on Thunder Roulette against ${esc(T.name)}?</p>`); Q.m.forEach(p => show(p, 'choose', { title: `Spend ${PRICE} coins on Thunder Roulette against ${T.name}?`, options: ['Yes. Pull the lever!', 'No, save the coins'] }));
+      setActive(Q); draw(Q); near(Q); panel(`<h2>${esc(Q.name)} is rich enough to be dangerous</h2><p>Will they spend ${PRICE} coins on Thunder Roulette against ${esc(T.name)}?</p>`); Q.m.forEach(p => show(p, 'choose', { title: `Spend ${PRICE} coins on Thunder Roulette against ${T.name}?`, options: ['Yes. Pull the lever!', 'No, save the coins'] }));
       const r = await collect(Q.m, 20, (p, m) => m.v === 0 || m.v === 1 ? m.v : undefined, { first: true }); Q.m.forEach(p => show(p, ...wait('Got it')));
       if ([...r.values()][0] === 0) { Q.coins -= PRICE; draw(T); await roulette(Q, T); if (alive().length < 2) break; if (!T.lives || !Q.lives) continue; A.play('lava'); draw(T); }
     }
-    setActive(T); near(T); const box = panel(`<div class="sub">A question for ${esc(T.name)}</div><h2>${esc(title)}</h2><p>${esc(subj.name)} writes the truth. ${esc(liar.name)} from ${esc(Q.name)} writes a lie. ${esc(guess.name)} will have to choose.</p>`); A.sfx.blip(); A.speak(title, 'text', FAST);
+    setActive(T); draw(T); near(T); const box = panel(`<div class="sub">A question for ${esc(T.name)}</div><h2>${esc(title)}</h2><p>${esc(subj.name)} writes the truth. ${esc(liar.name)} from ${esc(Q.name)} writes a lie. ${esc(guess.name)} will have to choose.</p>`); A.sfx.blip(); A.speak(title, 'text', FAST);
     alive().forEach(t => t.m.forEach(p => p !== subj && p !== liar && show(p, ...wait(p === guess ? 'Get ready to choose' : 'Watch the TV', title))));
     const askTruth = { kind: 'Tell the TRUTH', q: q[1], bot: q[2] }, askLie = { kind: `LIE. Fool ${guess.name}!`, q: title, bot: q[2] }; show(subj, 'write', askTruth); show(liar, 'write', askLie); let truth, lie;
     await collect([subj, liar], 75, (p, m) => {
@@ -373,7 +374,7 @@ async function lava() {
     [subj, liar].forEach(p => show(p, ...wait('Eyes up')));
     if (!truth) { await lose(T, `${esc(subj.name)} never answered`); await comment(C.LATE, subj); continue; }
     lie ||= pick(q[2].filter(x => norm(x) !== norm(truth))); const opt = Math.random() < .5 ? [truth, lie] : [lie, truth], up = opt.map(s => s.toUpperCase());
-    box.querySelector('p').textContent = `${guess.name}, which one is true?`; near(T, .37); const ans = el('ans', up.map(o => `<div>${esc(o)}</div>`).join(''), box); A.sfx.blip(); show(guess, 'choose', { title, options: up });
+    box.querySelector('p').textContent = `${guess.name}, which one is true?`; near(T, .39); const ans = el('ans', up.map(o => `<div>${esc(o)}</div>`).join(''), box); A.sfx.blip(); show(guess, 'choose', { title, options: up });
     const g = await collect([guess], 40, (p, m) => m.v === 0 || m.v === 1 ? m.v : undefined), v = g.get(guess); show(guess, ...wait('Locked in', 'No way back now'));
     if (v !== undefined) ans.children[v].style.outline = '.25em solid var(--amber)'; A.sfx.heart(); await sleep(1.1); A.sfx.heart(); await sleep(1.1);
     await sleep(.6);                       // no red or green: only the chosen answer keeps its outline

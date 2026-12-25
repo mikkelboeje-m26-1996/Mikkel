@@ -93,3 +93,4 @@ button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-off
 @keyframes bob { to { transform: translateY(-.7em); } }
 @media (prefers-reduced-motion: reduce) { .tag.arrow svg { animation: none; } }
 .score { padding: 0 1em; } .score.many { font-size: .8em; gap: .5em; }
+.score { bottom: .4em; }

@@ -112,7 +112,7 @@ export function cavern(width) {
   const beam = new T.Mesh(new T.BoxGeometry(width + 3, .4, .5), mat('#fff', { map: tex('plank', '#77708c', '#3c3750', 6, 1) })); beam.position.y = 8.6; s.add(beam);
   const g = new T.PointLight('#ff6a20', 60, 30); g.position.set(0, 1, 3); s.add(g);
   const bub = []; for (let i = 0; i < 22; i++) { const o = new T.Mesh(new T.IcosahedronGeometry(.42, 0), mat('#ffb03a', { basic: true })); o.userData.p = i * .37; bub.push(o); s.add(o); }
-  return { scene: s, lava(t) { lt.offset.set(t * .015, Math.sin(t * .3) * .03); const a = l.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.setZ(i, Math.sin(t * 1.6 + a.getX(i) * .7 + a.getY(i)) * .14); a.needsUpdate = true;
+  return { scene: s, isle, lava(t) { lt.offset.set(t * .015, Math.sin(t * .3) * .03); const a = l.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.setZ(i, Math.sin(t * 1.6 + a.getX(i) * .7 + a.getY(i)) * .14); a.needsUpdate = true;
     bub.forEach((o, i) => { const k = (t * .55 + o.userData.p) % 1, c = Math.floor(t * .55 + o.userData.p) + i * 7; o.position.set(Math.sin(c * 12.9) * (width / 2 + 2), -.2 + k * .45, Math.cos(c * 7.3) * 3.5 + .8); o.scale.setScalar(k < .9 ? k * 1.1 : 0); }); } };
 }
 export function podium() {
