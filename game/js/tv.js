@@ -360,7 +360,7 @@ async function lava() {
     box.querySelector('p').textContent = `${guess.name}, which one is true?`; const ans = el('ans', up.map(o => `<div>${esc(o)}</div>`).join(''), box); A.sfx.blip(); show(guess, 'choose', { title, options: up });
     const g = await collect([guess], 40, (p, m) => m.v === 0 || m.v === 1 ? m.v : undefined), v = g.get(guess); show(guess, ...wait('Locked in', 'No way back now'));
     if (v !== undefined) ans.children[v].style.outline = '.25em solid var(--amber)'; A.sfx.heart(); await sleep(1.1); A.sfx.heart(); await sleep(1.1);
-    opt.forEach((o, i) => ans.children[i].className = o === truth ? 'right' : 'wrong'); await sleep(1.2);
+    await sleep(.6);                       // no red or green: only the chosen answer keeps its outline
     if (v !== undefined && opt[v] === truth) { T.coins += REWARD; A.sfx.coin(); S.burst(V(T.x, T.y - 1, .5), ['#ffc52e', '#ffe49a'], 30, 5); draw(T); box.querySelector('p').textContent = `Correct! ${REWARD} coins for ${T.name}`; await sleep(1); await comment(C.RIGHT, guess); }
     else await lose(T, v === undefined ? `${esc(guess.name)} was too slow` : `The truth was: ${esc(truth)}`), await comment(v === undefined ? C.LATE : C.WRONG, guess);
     ui.querySelector('.quiz')?.remove();
