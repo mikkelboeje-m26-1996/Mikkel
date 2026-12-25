@@ -63,7 +63,7 @@ const SCREENS = {
   run: d => {
     const b = h('button', { class: 'huge go' }, 'HOLD TO RUN'); let on = false; const set = v => { if (v === on) return; on = v; b.classList.toggle('on', v); b.textContent = v ? 'RUNNING' : 'HOLD TO RUN'; send({ t: 'hold', on: v }); if (v) buzz(15); };
     b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} set(true); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => set(false); b.oncontextmenu = e => e.preventDefault();
-    if (d.zap) buzz([200, 60, 300]); page(title(d.zap ? 'THUNDER! Back to the start.' : 'Eyes on the TV'), b);
+    if (d.zap) buzz([200, 60, 300]); page(title(d.zap ? 'THUNDER! Back to the start. Press again to run.' : 'Eyes on the TV'), b);
   },
   attack: d => { const b = h('button', { class: 'huge zap', onclick: () => { b.disabled = true; buzz(60); send({ v: 1 }); } }, 'FIRE!'); page(title(d.name), h('p', {}, d.desc), b); },
   lever: d => { const b = h('button', { class: 'huge zap', onclick: () => { b.disabled = true; buzz([30, 40, 30]); send({ v: 1 }); } }, 'PULL THE LEVER'); page(title('Your turn'), h('p', {}, d.left === 1 ? 'One fuse left. Good luck with that.' : `${d.left} fuses left. One is live.`), b); },

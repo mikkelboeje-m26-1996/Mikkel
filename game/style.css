@@ -85,3 +85,6 @@ button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-off
 .list { display: grid; gap: 10px; } .list button { text-align: left; display: flex; justify-content: space-between; gap: 10px; align-items: center; } .list small { font: 600 14px Chakra; }
 .list.ans button { min-height: 96px; font-size: 24px; justify-content: center; text-align: center; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .tag i b, .hp b { transition: none; } }
+
+.mute { position: fixed; right: 1em; bottom: 1em; padding: .5em .9em; z-index: 9; }
+.phone .mute { display: none; }

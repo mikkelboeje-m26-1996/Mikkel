@@ -1,10 +1,11 @@
 // Sound effects, music and voices. Everything is generated in the browser.
 import { CLIPS } from './voices.js';
 let ac, master, bus, out, noiseBuf, music = null, timer; const buf = {}; let talking = null;
+export const awake = () => ac?.state === 'running';
 export function unlock() {
-  if (ac) return ac.resume();
+  if (ac) return ac.resume().catch(() => {});
   try {
-    ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .5; master.connect(ac.destination); out = master; bus = ac.createGain(); bus.connect(master); loadAll();
+    ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .5; master.connect(ac.destination); out = master; bus = ac.createGain(); bus.connect(master); loadAll(); ac.resume().catch(() => {});
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     speechSynthesis?.getVoices();
   } catch (e) { ac = null; }
@@ -74,7 +75,7 @@ async function load(f) {
   } catch { /* no file: a replacement is used */ }
 }
 async function loadAll() { await Promise.all(FILES.map(load)); for (const e of ['mp3', 'wav', 'ogg']) if (!buf.wilhelm) { await load('wilhelm.' + e); buf.wilhelm = buf['wilhelm.' + e]; } }
-function sample(f, vol = 1.5, rate = 1) { if (!ac || !buf[f]) return null; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf[f]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(master); s.start(); return s; }
+function sample(f, vol = 1.5, rate = 1) { if (!awake() || !buf[f]) return null; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf[f]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(master); s.start(); return s; }
 export const scream = () => sample('s_' + (1 + Math.random() * 3 | 0) + '.mp3', 1.7, .9 + Math.random() * .3);
 export const lavaScream = () => sample('wilhelm', 2) || sample('s_fall.mp3', 1.8);   // put sound/wilhelm.mp3 in place and it is used
 export const clip = (who, text, vol) => sample(CLIPS[who + '|' + text], vol);
@@ -83,16 +84,18 @@ export const clip = (who, text, vol) => sample(CLIPS[who + '|' + text], vol);
 const PITCH = { green: [.8, 1.1], purple: [1.8, 1.35], pikpik: [2, 1.3], birkir: [.1, .8], text: [1, 1] };
 export function speak(text, who, fast = 1, key = text) {
   const est = Math.max(1.4, text.length * .068) / fast;
-  return new Promise(res => {
+  return new Promise(done => {
+    let over = false; const res = () => { if (!over) { over = true; done(); } };
+    setTimeout(res, est * 2000 + 6000);                 // the show ALWAYS goes on, even if the browser never plays the sound
     const f = CLIPS[who + '|' + key];
-    if (fast === 1 && ac && buf[f]) {
+    if (fast === 1 && awake() && buf[f]) {
       hush(); const s = talking = sample(f); bus.gain.setTargetAtTime(.35, ac.currentTime, .05);
-      s.onended = () => { if (talking === s) { talking = null; bus.gain.setTargetAtTime(1, ac.currentTime, .2); } setTimeout(res, 250); }; return;
+      s.onended = () => { if (talking === s) { talking = null; bus.gain.setTargetAtTime(1, ac.currentTime, .2); } setTimeout(res, 250); }; setTimeout(res, buf[f].duration * 1000 + 1200); return;
     }
     const start = performance.now(); let ended = false;
     const finish = () => { if (ended) return; ended = true; setTimeout(res, Math.max(150, est * 1000 - (performance.now() - start))); };
     const en = window.speechSynthesis ? speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)) : [];
-    if (fast > 1 || !en.length || !ac) return setTimeout(res, est * 1000);
+    if (fast > 1 || !en.length || !awake()) return setTimeout(res, est * 1000);
     const [p, r] = PITCH[who] || PITCH.text, u = new SpeechSynthesisUtterance(text.toLowerCase());
     u.voice = en[0]; u.lang = u.voice.lang; u.pitch = p; u.rate = r; u.onend = u.onerror = finish;
     speechSynthesis.cancel(); speechSynthesis.speak(u); setTimeout(finish, est * 2000 + 2500);

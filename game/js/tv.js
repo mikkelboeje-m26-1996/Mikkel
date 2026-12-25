@@ -143,7 +143,7 @@ async function redLight() {
   players.forEach((p, i) => { place(fresh(p), (i - (n - 1) / 2) * 1.35, 0, 3, Math.PI, .9); Object.assign(p, { prog: 0, done: false, holding: false, stun: 0, lock: false }); S.label(p.obj, p.name, { h: 2.3 }); });
   const ban = el('banner slab low', '<div class="big">Red light, green light</div><p>Hold the button to run. Let go when Pik Pik turns around!</p>'), set = (c, a, b) => { ban.className = 'banner slab low ' + c; ban.innerHTML = `<div class="big">${a}</div><p>${b}</p>`; };
   showAll('run'); let live = false, over; const finished = new Promise(r => over = r);
-  inbox = (p, m) => { if (m.t === 'hold') { p.holding = !!m.on; if (!m.on) p.lock = false; } };
+  inbox = (p, m) => { if (m.t === 'hold') { p.holding = !!m.on; p.lock = false; } };
   loc.update = (dt, t) => {
     dt *= Math.min(FAST, 1.2); loc.portal.userData.spin(t); ang += (want - ang) * Math.min(1, dt * 11); Z.rotation.y = ang + (light === 'green' ? Math.sin(tease) * .5 : 0); tease = Math.max(0, tease - dt * 5);
     alert += ((light === 'red' ? 1 : 0) - alert) * Math.min(1, dt * 10); M.animPik(Z, t, { alert, warn: warned && light === 'green' ? 1 : 0, talk: Math.max(0, chat - 2.2) }); caught = Math.max(0, caught - dt);
@@ -170,7 +170,8 @@ async function redLight() {
     if (live && (force || players.every(p => p.done || !online(p)))) { live = false; over(); }
   };
   function zapHome(p) {
-    p.stun = 1.6; p.lock = true; p.fly = true; A.sfx.siren(); A.sfx.zap(); A.scream(); if (!caught) pik(Z, 'PIK PIK!!', 6.6); caught = 1.2; set('stop', `${esc(p.name)} moved!`, 'Back to the start'); S.flash('#ffe680', .4); S.shake(.8); S.bolt(Z.position.clone().add(V(0, 5.6, 0)), top(p.obj)); S.burst(top(p.obj), ['#ffe680', '#fff'], 16); M.tint(p.obj, '#5a4a10');
+    p.stun = 1.6; p.lock = !p.bot; p.holding = false; p.fly = true;   // a new press (any message from the phone) unlocks
+    A.sfx.siren(); A.sfx.zap(); A.scream(); if (!caught) pik(Z, 'PIK PIK!!', 6.6); caught = 1.2; set('stop', `${esc(p.name)} moved!`, 'Back to the start'); S.flash('#ffe680', .4); S.shake(.8); S.bolt(Z.position.clone().add(V(0, 5.6, 0)), top(p.obj)); S.burst(top(p.obj), ['#ffe680', '#fff'], 16); M.tint(p.obj, '#5a4a10');
     show(p, 'run', { zap: true }); setTimeout(() => { p.fly = false; p.prog = 0; M.tint(p.obj, '#000000'); }, 900 / FAST);
   }
   await sleep(3.5); for (const c of ['3', '2', '1']) { set('', c, 'Get ready'); A.sfx.blip(); await sleep(.8); }
@@ -360,6 +361,9 @@ export async function startTV() {
   const loc = S.setScene(S.plaza()), a = place(M.hostGreen(), -5.9, 0, .6, .5, 1.25), b = place(M.hostPurple(), 5.9, 0, .6, -.5, 1.25); loc.update = (dt, t) => { loc.portal.userData.spin(t); M.pose(a, 'hype', t); M.pose(b, 'talk', t); S.fireworks(t); }; S.camTo(V(0, 2.6, 10.5), V(0, 2.6, 0), 2, true);
   const p = el('power', `<div class="title"><span>Hype hype!</span>New Year's Game</div><button>Open the room</button><p>Put this screen on your TV and turn the sound up. 4 to 12 players, one phone each.</p><form><label for="code">On a phone? Type the room code</label> <input id="code" name="room" maxlength="4" autocomplete="off"> <button class="alt">Join</button></form>`);
   if (!params.get('auto')) await new Promise(r => p.querySelector('button').onclick = r); A.unlock(); if (!params.get('auto')) document.documentElement.requestFullscreen?.().catch(() => {});
+  // Browsers may block or pause sound. Any click or key wakes it up again.
+  for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { if (!A.awake()) A.unlock(); });
+  const hint = document.createElement('div'); hint.className = 'mute slab'; hint.textContent = 'Sound is off. Click the screen to turn it on.'; hint.hidden = true; document.body.append(hint); setInterval(() => { hint.hidden = A.awake(); }, 1500);
   navigator.wakeLock?.request('screen').catch(() => {}); addEventListener('keydown', e => { if (e.key === 's' || e.key === 'Escape') skip(); });
   if (window.PREVIEW) netState = 'This is a preview, so phones cannot join here. Add test players and watch a game.'; else hostRoom({ onReady: c => { roomCode = c; window.__room = c; if (phase === 'lobby') lobbyDraw(); }, onError: () => { netState = 'No connection, so phones cannot join yet. Trying again... You can still watch a game with test players.'; if (phase === 'lobby') lobbyDraw(); }, onMsg, onDrop });
   addEventListener('beforeunload', e => { if (phase === 'game' && players.some(p => !p.bot)) e.preventDefault(); });
@@ -367,6 +371,7 @@ export async function startTV() {
   const only = params.get('from'); let n = 0;
   while (true) {
     await lobby(); const st = ['intro', 'run', 'battle', 'evolve', 'lava'].indexOf(only); const go = (i, f) => n || st <= i ? f() : null; if (st > 2 && !n) storyScene();
-    await go(0, intro); await go(1, async () => { await redLight(); await interlude(); }); await go(2, battle); await go(3, evolution); await pairUp(); await ending(await lava()); n++;
+    const safe = f => async () => { try { await f(); } catch (e) { console.error('Round stopped, moving on:', e); inbox = null; canSkip = cutting = false; } };   // one error must never freeze the party
+    await go(0, safe(intro)); await go(1, safe(redLight)); await go(1, safe(interlude)); await go(2, safe(battle)); await go(3, safe(evolution)); await pairUp(); await ending(await lava()); n++;
   }
 }
