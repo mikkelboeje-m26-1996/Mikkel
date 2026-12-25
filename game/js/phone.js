@@ -89,3 +89,6 @@ export function startPhone(code) {
   });
   navigator.wakeLock?.request('screen').catch(() => {}); document.addEventListener('pointerdown', () => navigator.wakeLock?.request('screen').catch(() => {}), { once: true });
 }
+
+// Preview file only: try the avatar maker on the same screen. done(profile) is called at "I am ready!".
+export function tryOut(done) { me = { name: '', look: M.randomLook(), face: null }; state = 'open'; step = 'name'; inLobby = true; net = { send: m => { if (m.t === 'profile' && m.ready) { stopPrev?.(); stopPrev = null; done(m); } } }; lobby(); }

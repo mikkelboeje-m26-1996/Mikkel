@@ -116,6 +116,10 @@ async function lobby() {
   const loc = S.setScene(S.plaza(false)); S.camTo(V(-1.9, 3.6, 9.6), V(-1.9, 2.2, 0), 3, true);
   loc.update = (dt, t) => { loc.portal.userData.spin(t); S.fireworks(t); for (const [id, x] of spawned) M.pose(x.o, players.find(p => p.id === id)?.ready ? 'hype' : 'idle', t); };
   const b = el('join slab', `<h2>Join on your phone</h2><canvas hidden></canvas><div class="code"></div><p class="net"></p><p class="count"></p><div class="row"><button class="start">Start game</button><button class="alt bot">Add test player</button></div>`);
+  if (window.PREVIEW) {
+    const mk = document.createElement('button'); mk.className = 'make'; mk.textContent = 'Make my avatar'; b.querySelector('.row').before(mk);
+    mk.onclick = async () => { const ph = await import('./phone.js'); document.body.className = 'phone'; ph.tryOut(m => { document.body.className = 'tv'; if (players.length >= MAX) return; const p = { id: 'me' + Math.random(), bot: true, name: m.name, look: { ...m.look }, face: m.face, ready: true, on: true }; players.push(p); A.sfx.join(); lobbySpawn(p); lobbyDraw(); }); };
+  }
   b.querySelector('.bot').onclick = addBot; b.querySelector('.start').onclick = () => startGame();
   players.forEach(p => { if (!p.bot) p.ready = false; lobbySpawn(p); }); lobbyDraw(); showAll('lobby');
   await new Promise(r => { startGame = () => { if (phase === 'lobby' && canStart()) { phase = 'game'; startGame = () => {}; r(); } }; }); A.sfx.win(); players = players.filter(online); players.forEach(p => A.prepareName(p.name)); vip();
@@ -383,7 +387,7 @@ export async function startTV() {
   for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { if (!A.awake()) A.unlock(); });
   const hint = document.createElement('div'); hint.className = 'mute slab'; hint.textContent = 'Sound is off. Click the screen to turn it on.'; hint.hidden = true; document.body.append(hint); setInterval(() => { hint.hidden = A.awake(); }, 1500);
   navigator.wakeLock?.request('screen').catch(() => {}); addEventListener('keydown', e => { if (e.key === 's' || e.key === 'Escape') skip(); });
-  if (window.PREVIEW) netState = 'This is a preview, so phones cannot join here. Add test players and watch a game.'; else hostRoom({ onReady: c => { roomCode = c; window.__room = c; if (phase === 'lobby') lobbyDraw(); }, onError: () => { netState = 'No connection, so phones cannot join yet. Trying again... You can still watch a game with test players.'; if (phase === 'lobby') lobbyDraw(); }, onMsg, onDrop });
+  if (window.PREVIEW) netState = 'This is a preview, so phones cannot join here. Make your own avatar, add test players and watch a game.'; else hostRoom({ onReady: c => { roomCode = c; window.__room = c; if (phase === 'lobby') lobbyDraw(); }, onError: () => { netState = 'No connection, so phones cannot join yet. Trying again... You can still watch a game with test players.'; if (phase === 'lobby') lobbyDraw(); }, onMsg, onDrop });
   addEventListener('beforeunload', e => { if (phase === 'game' && players.some(p => !p.bot)) e.preventDefault(); });
   window.__g = { get players() { return players; }, get teams() { return teams; }, addBot, skip, start: () => startGame() };
   const only = params.get('from'); let n = 0;
