@@ -20,4 +20,6 @@ Replikkerne ligger som færdige lydfiler i `sound/`. Retter du en replik i `cont
 
 Wilhelm-skriget: læg filen i `sound/` med navnet `wilhelm.mp3` (eller `.wav`), så bruger spillet den, når nogen falder i lavaen.
 
-Stemmerne er lavet med Kokoro (Apache 2.0). Spillet bruger three.js, PeerJS, qrcode-generator (MIT) og skrifttyperne Bowlby One og Chakra Petch (OFL).
+Birkir siger spillernes navne højt. Almindelige navne ligger i `sound/names/`; andre navne laves af `lib/synth.js`.
+
+Stemmerne er lavet med Kokoro (Apache 2.0), og navnene med Piper-stemmen talesyntese (CC0). `lib/synth.js` er meSpeak/eSpeak (GPL). Spillet bruger three.js, PeerJS, qrcode-generator (MIT) og skrifttyperne Bowlby One og Chakra Petch (OFL).

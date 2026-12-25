@@ -1,5 +1,5 @@
 // Sound effects, music and voices. Everything is generated in the browser.
-import { CLIPS } from './voices.js';
+import { CLIPS, NAMES } from './voices.js';
 let ac, master, bus, out, noiseBuf, music = null, timer; const buf = {}; let talking = null;
 export const awake = () => ac?.state === 'running';
 export function unlock() {
@@ -39,6 +39,9 @@ export const sfx = {
   sneeze: () => { tone(500, 0, .25, 'triangle', .15, 800); noise(.3, .35, .5, 4000, 'highpass'); },
   warn: () => { [0, .22, .41, .57, .7, .81, .9, .98].forEach((t, i) => tone(330 + i * 55, t, .07, 'square', .16)); tone(50, 0, 1.1, 'sawtooth', .22, 130); noise(0, 1.1, .1, 500); },
   siren: () => { for (let i = 0; i < 4; i++) tone(i % 2 ? 620 : 930, i * .16, .15, 'sawtooth', .2); },
+  heartFast: () => { tone(70, 0, .12, 'sine', .8, 45); tone(62, .16, .14, 'sine', .7, 38); },
+  tense: () => { tone(98, 0, 3.6, 'sawtooth', .07, 104); tone(147, 0, 3.6, 'sawtooth', .05, 160); tone(1480, 0, 3.4, 'triangle', .035, 1600); },
+  rip: () => { noise(0, 2.4, .5, 300); noise(.5, 1.6, .3, 6000, 'bandpass'); tone(40, 0, 2.2, 'sawtooth', .35, 190); tone(900, 1.1, .9, 'sawtooth', .12, 120); },
   boom: () => { noise(0, .8, .3, 900); noise(.15, .6, .12, 6000, 'highpass'); },
 };
 const SONGS = { // [bpm, bass line, lead line, drums]
@@ -80,13 +83,37 @@ export const scream = () => sample('s_' + (1 + Math.random() * 3 | 0) + '.mp3', 
 export const lavaScream = () => sample('wilhelm', 2) || sample('s_fall.mp3', 1.8);   // put sound/wilhelm.mp3 in place and it is used
 export const clip = (who, text, vol) => sample(CLIPS[who + '|' + text], vol);
 
+// ---------- names, spoken in Birkir's voice ----------
+// Common names are recorded (sound/names). Any other name is made on the spot by a small built-in speech synthesizer.
+export const nameKey = n => n.trim().split(/[\s-]+/)[0].toLowerCase().replace(/[^\p{L}]/gu, ''), ascii = k => k.replace(/ø|ö/g, 'oe').replace(/æ|ä/g, 'ae').replace(/å/g, 'aa').normalize('NFD').replace(/[^a-z]/g, '');
+const asked = {};
+export function prepareName(n) {
+  const k = nameKey(n); if (!k || !ac || asked[k]) return asked[k]; const f = 'names/' + ascii(k) + '.mp3';
+  return asked[k] = (async () => {
+    if (NAMES.includes(ascii(k))) await load(f); if (buf[f]) return buf['n:' + k] = buf[f];
+    if (window.PREVIEW) return; const { synth } = await import('../lib/synth.js');
+    const dry = await ac.decodeAudioData(synth(k.replace(/ø|ö/g, 'ur').replace(/æ|ä/g, 'eh').replace(/å/g, 'aw')));
+    const o = new OfflineAudioContext(1, Math.ceil(24000 * (dry.duration / .6 + .4)), 24000);     // two deep layers + growl, like his other lines
+    for (const [rate, vol] of [[.82, 1], [.62, .6]]) { const s = o.createBufferSource(), g = o.createGain(); s.buffer = dry; s.playbackRate.value = rate; g.gain.value = vol * 2.2; if (rate < .7) { const l = o.createOscillator(), d = o.createGain(); l.frequency.value = 27; d.gain.value = .8; l.connect(d).connect(g.gain); l.start(); } const w = o.createWaveShaper(); w.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 2) * .6); s.connect(g).connect(w).connect(o.destination); s.start(); }
+    buf['n:' + k] = await o.startRendering();
+  })().catch(e => console.warn('Name not spoken:', e.message));
+}
+// Plays [line, name, line] back to back. Returns the total length, or 0 if it could not.
+function sayParts(who, key, name) {
+  const [a, b] = key.split('{n}'), nb = buf['n:' + nameKey(name)], A = buf[CLIPS[who + '|' + a]], B = b && CLIPS[who + '|' + b] ? buf[CLIPS[who + '|' + b]] : null; if (!nb || a && !A) return 0;
+  let at = ac.currentTime + .03; const t0 = at, all = [];
+  const put = (x, vol, tail) => { if (!x) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = x; g.gain.value = vol; s.connect(g).connect(master); s.start(at); all.push(s); at += Math.max(.2, x.duration - tail); };
+  put(A, 1.5, .33); put(nb, 1.9, .22); put(B, 1.5, 0); talking = { stop: () => all.forEach(s => { try { s.stop(); } catch {} }) }; window.__said = (window.__said || []).concat(nameKey(name)); return at - t0;
+}
+
 // Says a line. key = the line as written in content.js (before a name is filled in).
 const PITCH = { green: [.8, 1.1], purple: [1.8, 1.35], pikpik: [2, 1.3], birkir: [.1, .8], text: [1, 1] };
-export function speak(text, who, fast = 1, key = text) {
+export function speak(text, who, fast = 1, key = text, name = '') {
   const est = Math.max(1.4, text.length * .068) / fast;
   return new Promise(done => {
     let over = false; const res = () => { if (!over) { over = true; done(); } };
     setTimeout(res, est * 2000 + 6000);                 // the show ALWAYS goes on, even if the browser never plays the sound
+    if (name && fast === 1 && awake()) { hush(); const len = sayParts(who, key, name); if (len) { const me = talking; bus.gain.setTargetAtTime(.35, ac.currentTime, .05); setTimeout(() => { if (talking === me) { talking = null; bus.gain.setTargetAtTime(1, ac.currentTime, .2); } res(); }, len * 1000 + 250); return; } }
     const f = CLIPS[who + '|' + key];
     if (fast === 1 && awake() && buf[f]) {
       hush(); const s = talking = sample(f); bus.gain.setTargetAtTime(.35, ac.currentTime, .05);

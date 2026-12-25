@@ -88,3 +88,4 @@ button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-off
 
 .mute { position: fixed; right: 1em; bottom: 1em; padding: .5em .9em; z-index: 9; }
 .phone .mute { display: none; }
+.dialog .nm { color: var(--amber); font-family: Bowlby, Impact, sans-serif; font-weight: 400; }

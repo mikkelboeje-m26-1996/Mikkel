@@ -3,8 +3,8 @@ export const HOSTS = { green: 'HYPEMAN NIELS', purple: 'HYPEMAN ALBERT', pikpik:
 
 export const INTRO = [
   ['green', "HYPE HYPE!! Welcome to the NEW YEAR'S GAME! HYPE!"],
-  ['purple', 'Listen up! A hole has been ripped open between our world and the Monster Dimension!'],
   ['pikpik', 'Pik pik!'],
+  ['purple', 'Listen up! A hole has been ripped open between our world and the Monster Dimension!'],
   ['green', 'What was THAT?! Something crawled out. It is called PIK PIK! Tiny legs. One eye. Ten thousand volts.'],
   ['pikpik', 'Pik pik! Pik pik!'],
   ['purple', 'We have to catch it and seal the hole before midnight, or there IS no new year! Hype hype!'],
@@ -35,7 +35,7 @@ export const RULES = [
   'With 100 coins, the team writing the lie can buy a round of THUNDER ROULETTE against you.',
   'Three lives. Last team hanging wins.',
 ];
-// Birkir Birkir's comments. {n} = the player who had to choose.
+// Birkir Birkir's comments. {n} = the player's name. Keep {n} in every line: he says the name out loud.
 export const RIGHT = [
   'Well, well. Back in one piece, {n}?',
   'You got lucky this time, {n}.',
@@ -44,7 +44,7 @@ export const RIGHT = [
   'Did you two practise this in the car, {n}?',
   'Fine! Take your filthy coins, {n}!',
   'Correct? I had already warmed up the lava for you, {n}!',
-  'Ugh. True friendship. Disgusting. Birkir birkir!',
+  'Ugh. True friendship, {n}. Disgusting. Birkir birkir!',
   'Impressive, {n}. Now do it without sweating.',
   'Right answer. Wrong haircut, {n}.',
   'You actually listen to each other? How creepy, {n}.',
@@ -64,10 +64,10 @@ export const WRONG = [
   'I almost feel sorry for you, {n}. Almost. Haha!',
   'Next time, try using the OTHER half of your brain, {n}.',
 ];
-export const LATE = ['Tick tock! Too slow! Birkir birkir!', 'Did you fall asleep? The lava did not!'];
+export const LATE = ['Tick tock, {n}! Too slow! Birkir birkir!', 'Did you fall asleep, {n}? The lava did not!'];
 export const DEN = ['Welcome to my back room. Birkir birkir. Nobody leaves without a shock.', 'Oh, I love this game! Six fuses. One of them is very, very angry.'];
 export const DEN_SAFE = ['Click! How boring.', 'Nothing? Try again.', 'Not yet. Birkir birkir...', 'I can hear your heart from here.'];
-export const DEN_ZAP = ['BIRKIR BIRKIR! Crispy!', 'Hahaha! Medium rare!'];
+export const DEN_ZAP = ['BIRKIR BIRKIR! Crispy, {n}!', 'Hahaha! Medium rare, {n}!'];
 export const ENDING = [
   ['purple', 'Ah... ah... ACHOO! Space is FREEZING. Hype...'],
   ['green', 'But you did it! Birkir fell back through the hole, and the hole is SEALED! *sniff* Hype!'],

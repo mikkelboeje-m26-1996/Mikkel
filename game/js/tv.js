@@ -75,11 +75,11 @@ function skip() { if (!canSkip) return; cutting = true; A.hush(); [...wake].forE
 const sleep = s => cutting ? Promise.resolve() : new Promise(r => { const f = () => { clearTimeout(t); wake.delete(f); r(); }, t = setTimeout(f, s * 1000 / FAST); wake.add(f); });
 async function cutscene(fn) { cutting = false; canSkip = true; vip(); const b = el('off', '<button class="alt">Skip</button>'); b.firstChild.onclick = skip; await fn(); canSkip = cutting = false; b.remove(); vip(); }
 let talker = null, cast = {};
-async function say(who, text, key = text) {
+async function say(who, text, key = text, name = '') {
   if (cutting) return; ui.querySelector('.dialog')?.remove();
   const d = el('dialog slab ' + who, `<span class="who">${C.HOSTS[who]}</span><p></p>`), p = d.lastChild; talker = who;
-  let i = 0; const iv = setInterval(() => { p.textContent = text.slice(0, i += 2); if (i % 6 === 0) A.sfx.tick(); if (i >= text.length) clearInterval(iv); }, 30);
-  await Promise.race([A.speak(text, who, FAST, key), new Promise(r => { wake.add(r); })]);
+  let i = 0; const iv = setInterval(() => { i += 2; p.innerHTML = esc(text.slice(0, i)); if (name) p.innerHTML = p.innerHTML.replace(esc(name), () => `<b class="nm">${esc(name)}</b>`); if (i % 6 === 0) A.sfx.tick(); if (i >= text.length) clearInterval(iv); }, 30);
+  await Promise.race([A.speak(text, who, FAST, key, name), new Promise(r => { wake.add(r); })]);
   clearInterval(iv); talker = null; d.remove(); await sleep(.15);
 }
 const lines = async (list, before) => { for (const [w, t] of list) { before?.(w); await say(w, t); if (w !== 'pikpik' && cast.pikpik && Math.random() < .5 && !cutting) pik(cast.pikpik, pick(['Pik pik?', 'Pik!']), 3.4); } };
@@ -113,70 +113,88 @@ function lobbyDraw() {
 let startGame = () => {};
 async function lobby() {
   phase = 'lobby'; clear(); A.play('lobby'); spawned = new Map(); players = players.filter(online);
-  const loc = S.setScene(S.plaza()); S.camTo(V(-1.9, 3.6, 9.6), V(-1.9, 2.2, 0), 3, true);
+  const loc = S.setScene(S.plaza(false)); S.camTo(V(-1.9, 3.6, 9.6), V(-1.9, 2.2, 0), 3, true);
   loc.update = (dt, t) => { loc.portal.userData.spin(t); S.fireworks(t); for (const [id, x] of spawned) M.pose(x.o, players.find(p => p.id === id)?.ready ? 'hype' : 'idle', t); };
   const b = el('join slab', `<h2>Join on your phone</h2><canvas hidden></canvas><div class="code"></div><p class="net"></p><p class="count"></p><div class="row"><button class="start">Start game</button><button class="alt bot">Add test player</button></div>`);
   b.querySelector('.bot').onclick = addBot; b.querySelector('.start').onclick = () => startGame();
   players.forEach(p => { if (!p.bot) p.ready = false; lobbySpawn(p); }); lobbyDraw(); showAll('lobby');
-  await new Promise(r => { startGame = () => { if (phase === 'lobby' && canStart()) { phase = 'game'; startGame = () => {}; r(); } }; }); A.sfx.win(); players = players.filter(online); vip();
+  await new Promise(r => { startGame = () => { if (phase === 'lobby' && canStart()) { phase = 'game'; startGame = () => {}; r(); } }; }); A.sfx.win(); players = players.filter(online); players.forEach(p => A.prepareName(p.name)); vip();
 }
 
 // ---------- story scene with the two hosts ----------
-function storyScene(withZib) {
-  clear(); const loc = S.setScene(S.plaza()); cast = { green: place(M.hostGreen(), -1.15, .5, .2, .2), purple: place(M.hostPurple(), 1.15, .5, .2, -.2) }; crowd();
+function storyScene(withZib, open = true) {
+  clear(); const loc = S.setScene(S.plaza(open)); cast = { green: place(M.hostGreen(), -1.15, .5, .2, .2), purple: place(M.hostPurple(), 1.15, .5, .2, -.2) }; crowd();
   if (withZib) cast.pikpik = place(M.pikpik(), 0, .5, -3.4, 0, 1.15);
   loc.update = (dt, t) => {
     loc.portal.userData.spin(t);
-    for (const k of ['green', 'purple']) if (cast[k] && !cast[k].fly) M.pose(cast[k], talker === k ? (t % 2.4 < 1 ? 'hype' : 'talk') : 'idle', t);
+    for (const k of ['green', 'purple']) if (cast[k] && !cast[k].fly) cast[k].rotation.y += ((cast.look ? 2.7 : .2) * (k === 'green' ? 1 : -1) - cast[k].rotation.y) * Math.min(1, dt * 6), M.pose(cast[k], talker === k ? (t % 2.4 < 1 ? 'hype' : 'talk') : 'idle', t);
     if (cast.pikpik) M.animPik(cast.pikpik, t, { alert: cast.alert || 0, talk: talker === 'pikpik' ? 1 : 0 }); if (cast.birkir) M.animBirkir(cast.birkir, t, { talk: talker === 'birkir' ? 1 : 0, roar: cast.roar || 0 });
     players.forEach(p => M.pose(p.obj, cast.panic ? 'flail' : 'idle', t));
   };
   S.camTo(V(0, 3.2, 9.5), V(0, 2, 0), 2, true); return loc;
 }
 const focus = w => { const x = w === 'green' ? -1 : w === 'purple' ? 1 : 0; S.camTo(V(x * 1.6, 2.7, 6.2), V(x * .8, 1.75, 0), 5); };
-async function intro() { showAll(...wait('Hype hype!', 'The show is on the TV')); A.play('lobby'); storyScene(); await cutscene(async () => { await sleep(1); await lines(C.INTRO, focus); }); }
+async function openPortal(loc) {             // the sky rips open and Pik Pik jumps out
+  const P = loc.portal, far = P.position.clone(); cast.look = true; S.camTo(V(0, 3.6, 8.2), V(0, 3.9, -6), 2.2); await sleep(.7); A.play(null); A.sfx.rip(); P.visible = true; P.scale.set(.02, .02, 1);
+  S.effect(1.1 / FAST, k => { P.scale.set(.03 + Math.sin(k * 60) * .02, k, 1); S.shake(.25 + k * .5); }).then(() => { S.flash('#fff', .7); A.sfx.boom(); S.burst(far.clone().add(V(0, 0, 1)), ['#ffc52e', '#8f6be0', '#fff'], 46, 9, 4, .22, 1.5); S.effect(.8 / FAST, k => P.scale.set(1 + Math.sin(k * 9) * .22 * (1 - k) - (1 - k) ** 4, 1 + Math.sin(k * 7) * .1 * (1 - k), 1), () => P.scale.set(1, 1, 1)); });
+  await sleep(2.2); if (cutting) return; const Z = cast.pikpik = place(M.pikpik(), 0, 4, -8.7, 0, .05); S.effect(.6 / FAST, k => Z.scale.setScalar(.05 + k * .95)); await sleep(.7); await say('pikpik', 'Pik pik!'); await sleep(.3);
+  S.effect(1.3 / FAST, k => { Z.position.set(k * 15, 4 + Math.sin(k * Math.PI) * 3.4 - k * 3.6, -8.7 + k * 2); Z.rotation.y = k * 1.4; }, () => { S.scene().remove(Z); cast.pikpik = null; }); A.sfx.fall(); await sleep(1.3);
+}
+async function intro() {
+  showAll(...wait('Hype hype!', 'The show is on the TV')); A.play('lobby'); const loc = storyScene(false, false);
+  await cutscene(async () => {
+    await sleep(1); let opened = false;
+    for (const [w, t] of C.INTRO) { if (cutting) break; if (w === 'pikpik' && !opened) { opened = true; await openPortal(loc); cast.look = false; A.play('lobby'); continue; } focus(w); await say(w, t); }
+  });
+}
 
 // ---------- round 1: red light, green light ----------
+const RUN_LENGTH = 46, RUN_SECONDS = 24;       // distance, and how many seconds of running it takes
 async function redLight() {
-  clear(); const n = players.length, loc = S.setScene(S.track(n)); S.camTo(V(0, 6.2, 11), V(0, .6, -6), 2, true);
-  const Z = place(M.pikpik(), 0, 0, -24.5, Math.PI, 2.5); let ang = Math.PI, want = Math.PI, alert = 0, redFor = 0, light = 'green', until = 0, now = 0, tease = 0, force = false, warned = false, chat = 2.5, caught = 0;
+  clear(); const n = players.length, loc = S.setScene(S.track(n, RUN_LENGTH)); S.camTo(V(0, 6.2, 11), V(0, .6, -6), 2, true);
+  const Z = place(M.pikpik(), 0, 0, -RUN_LENGTH - .5, Math.PI, 2.5); let ang = Math.PI, want = Math.PI, alert = 0, redFor = 0, light = 'green', until = 0, now = 0, tease = 0, force = false, warned = false, chat = 2.5, caught = 0, reds = 0, beat = 0, shot = 'eye', scan = 0, scanTo = 0, scanAt = 0, zoomK = 0;
   players.forEach((p, i) => { place(fresh(p), (i - (n - 1) / 2) * 1.35, 0, 3, Math.PI, .9); Object.assign(p, { prog: 0, done: false, holding: false, stun: 0, lock: false }); S.label(p.obj, p.name, { h: 2.3 }); });
   const ban = el('banner slab low', '<div class="big">Red light, green light</div><p>Hold the button to run. Let go when Pik Pik turns around!</p>'), set = (c, a, b) => { ban.className = 'banner slab low ' + c; ban.innerHTML = `<div class="big">${a}</div><p>${b}</p>`; };
   showAll('run'); let live = false, over; const finished = new Promise(r => over = r);
   inbox = (p, m) => { if (m.t === 'hold') { p.holding = !!m.on; p.lock = false; } };
   loc.update = (dt, t) => {
-    dt *= Math.min(FAST, 1.2); loc.portal.userData.spin(t); ang += (want - ang) * Math.min(1, dt * 11); Z.rotation.y = ang + (light === 'green' ? Math.sin(tease) * .5 : 0); tease = Math.max(0, tease - dt * 5);
+    dt *= Math.min(FAST, 1.2); loc.portal.userData.spin(t); ang += (want - ang) * Math.min(1, dt * 11); if (light === 'red' && live) { scanAt -= dt; if (scanAt < 0) { scanAt = .45 + Math.random() * .55; scanTo = scanTo > .1 ? -.35 - Math.random() * .45 : scanTo < -.1 && Math.random() < .3 ? 0 : .35 + Math.random() * .45; } } else scanTo = 0;
+    scan += (scanTo - scan) * Math.min(1, dt * 9); Z.userData.eye.rotation.y = scan * .55; Z.userData.eye.rotation.x = Math.sin(t * 1.7) * .08 * alert; Z.rotation.y = ang + scan * .6 + (light === 'green' ? Math.sin(tease) * .5 : 0); tease = Math.max(0, tease - dt * 5);
     alert += ((light === 'red' ? 1 : 0) - alert) * Math.min(1, dt * 10); M.animPik(Z, t, { alert, warn: warned && light === 'green' ? 1 : 0, talk: Math.max(0, chat - 2.2) }); caught = Math.max(0, caught - dt);
     if (live) {
       now += dt; chat -= dt;
       if (chat < 0 && light === 'green' && !warned) { chat = 3; pik(Z, pick(['Pik pik?', 'Pik... pik...', 'Pik!']), 6.6); }
       if (light === 'green' && !warned && until - now < 1.15) { warned = true; A.play(null); A.sfx.warn(); set('warn', 'Careful...', 'Pik Pik is about to turn around!'); }
       if (now > until) {
-        if (light === 'green') { light = 'red'; warned = false; want = 0; redFor = 0; until = now + 1.6 + Math.random() * 1.5; A.sfx.turn(); A.play(null); set('stop', 'FREEZE!', 'It is looking!'); }
+        if (light === 'green') { light = 'red'; warned = false; want = 0; redFor = 0; beat = .5; shot = reds++ % 3 === 2 ? 'faces' : 'eye'; until = now + 2.7 + Math.random() * 1.8; A.sfx.turn(); A.play(null); A.sfx.tense(); set('stop', 'FREEZE!', pick(['It is looking for you...', 'Do not even blink...', 'Who moved?'])); }
         else { light = 'green'; want = Math.PI; until = now + 2.4 + Math.random() * 2.8; if (Math.random() < .3) setTimeout(() => { if (light === 'green' && !warned) tease = Math.PI; }, 700 / FAST); A.play('run'); set('go', 'RUN!', 'It is not looking...'); }
       }
-      if (light === 'red') redFor += dt;
+      if (light === 'red') { redFor += dt; beat -= dt; if (beat < 0) { beat = Math.max(.42, .85 - redFor * .12); A.sfx.heartFast(); } }
     }
     const watch = live && light === 'red' && redFor > .5;          // half a second to react
     let lead = 0;
     for (const p of players) {
       if (p.bot && live && !p.done) { if (light === 'green') { p.holding = true; p.slip = Math.random() < .12; } else if (redFor > .2 && !p.slip) p.holding = false; }
       p.stun = Math.max(0, p.stun - dt); const run = live && p.holding && !p.done && !p.stun && !p.lock;
-      if (run && watch) { zapHome(p); } else if (run) { p.prog = Math.min(1, p.prog + dt / 8.5 * (1 + now / 70)); if (p.prog >= 1) { p.done = true; A.sfx.coin(); S.burst(top(p.obj), S.CONF); show(p, ...wait('You made it!', 'Cheer for the slow ones')); } }
-      if (!p.fly) p.obj.position.z = 3 - p.prog * 24; if (p.done) p.obj.rotation.y += (0 - p.obj.rotation.y) * dt * 3;
+      if (run && watch) { zapHome(p); } else if (run) { p.prog = Math.min(1, p.prog + dt / RUN_SECONDS * (1 + now / 90)); if (p.prog >= 1) { p.done = true; A.sfx.coin(); S.burst(top(p.obj), S.CONF); show(p, ...wait('You made it!', 'Cheer for the slow ones')); } }
+      if (!p.fly) p.obj.position.z = 3 - p.prog * RUN_LENGTH; if (p.done) p.obj.rotation.y += (0 - p.obj.rotation.y) * dt * 3;
       M.pose(p.obj, p.stun > 0 ? 'fallen' : p.done ? 'win' : run ? 'run' : light === 'red' && p.prog ? 'freeze' : 'idle', run || p.stun ? t : light === 'red' && !p.done ? 0 : t); if (!p.done) lead = Math.max(lead, p.prog);
     }
-    const back = Math.min(...players.map(p => p.done ? 1 : p.prog)); S.camTo(V(0, 6.2 + n * .22, 11 + n * .3 - back * 12), V(0, .6, -4.5 - back * 10), 2.5);
+    const back = Math.min(...players.map(p => p.done ? 1 : p.prog)), zoom = live && light === 'red' && redFor > .3 && !caught;
+    zoomK = zoom ? zoomK + dt : 0;
+    if (zoom && shot === 'eye') S.camTo(V(Math.sin(zoomK * .9) * 1.3, 4.3, 7.4 - RUN_LENGTH - Math.min(2.2, zoomK * .75)), V(0, 3.3, -RUN_LENGTH - .5), 5);                       // creep closer to the eye
+    else if (zoom) { const z = 3 - lead * RUN_LENGTH, w = (n - 1) / 2 * 1.35; S.camTo(V(Math.sin(zoomK * .8 - .9) * w * .8, 2.1, z - 4.6), V(Math.sin(zoomK * .8 - .9) * w, 1.35, z), 5); }     // pan along the frozen faces
+    else S.camTo(V(0, 6.2 + n * .22, 11 + n * .3 - back * (RUN_LENGTH - 12)), V(0, .6, -4.5 - back * (RUN_LENGTH - 14)), caught ? 9 : light === 'red' ? 2.5 : 4);
     if (live && (force || players.every(p => p.done || !online(p)))) { live = false; over(); }
   };
   function zapHome(p) {
     p.stun = 1.6; p.lock = !p.bot; p.holding = false; p.fly = true;   // a new press (any message from the phone) unlocks
-    A.sfx.siren(); A.sfx.zap(); A.scream(); if (!caught) pik(Z, 'PIK PIK!!', 6.6); caught = 1.2; set('stop', `${esc(p.name)} moved!`, 'Back to the start'); S.flash('#ffe680', .4); S.shake(.8); S.bolt(Z.position.clone().add(V(0, 5.6, 0)), top(p.obj)); S.burst(top(p.obj), ['#ffe680', '#fff'], 16); M.tint(p.obj, '#5a4a10');
+    A.sfx.siren(); A.sfx.zap(); A.scream(); if (!caught) pik(Z, 'PIK PIK!!', 6.6); caught = 1.7; set('stop', `${esc(p.name)} moved!`, 'Back to the start'); S.flash('#ffe680', .4); S.shake(.8); S.bolt(Z.position.clone().add(V(0, 5.6, 0)), top(p.obj)); S.burst(top(p.obj), ['#ffe680', '#fff'], 16); M.tint(p.obj, '#5a4a10');
     show(p, 'run', { zap: true }); setTimeout(() => { p.fly = false; p.prog = 0; M.tint(p.obj, '#000000'); }, 900 / FAST);
   }
   await sleep(3.5); for (const c of ['3', '2', '1']) { set('', c, 'Get ready'); A.sfx.blip(); await sleep(.8); }
   live = true; until = 3; A.play('run'); set('go', 'RUN!', 'It is not looking...');
-  const late = setTimeout(() => { canSkip = true; vip(); const f = () => { force = true; }; wake.add(f); }, 100000 / FAST);
+  const late = setTimeout(() => { canSkip = true; vip(); const f = () => { force = true; }; wake.add(f); }, 150000 / FAST);
   await finished; clearTimeout(late); canSkip = cutting = false; wake.clear(); vip(); inbox = null; A.play(null); A.sfx.win(); set('go', 'Everybody made it!', 'Pik Pik is cornered'); light = 'red'; want = 0; await sleep(3);
 }
 async function interlude() { showAll(...wait('Hype!', 'The show is on the TV')); storyScene(); await cutscene(async () => { await sleep(.5); await lines(C.AFTER_RUN, focus); }); }
@@ -302,13 +320,13 @@ async function lava() {
       const x = cur.t = i % 2 ? a : t, s = i % 2 ? 1 : -1; cur.act = 'idle'; tilt = 0; dim = 1; S.camTo(V(-s * 2.6, 3.1, 5.4), V(s * 1.5, 1.7, -.3), 2.5); h.textContent = `${x.name}, pull the lever!`; sub.textContent = i === 5 ? 'One fuse left...' : `${6 - i} fuses left`; x.m.forEach(p => show(p, 'lever', { left: 6 - i }));
       await collect(x.m, 15, (p, m) => m.v ? 1 : undefined, { first: true }); x.m.forEach(p => show(p, ...wait('...'))); h.textContent = '...'; sub.textContent = ''; tilt = .9; spin -= Math.PI / 3; A.sfx.click(); dim = .25; S.camTo(V(-s * .6, 2.7, 3.6), V(s * .5, 1.6, 0), 1.2);
       A.sfx.heart(); await sleep(1); A.sfx.heart(); await sleep(.9); A.sfx.heart(); await sleep(.7); const c = R.caps[i].material;
-      if (i === live) { dim = 2; c.color.set('#ff3b1f'); c.emissive.set('#a01800'); S.camTo(V(-s * 1.6, 3.2, 5.6), V(s * 1.6, 1.5, 0), 6); A.sfx.zap(); A.scream(); S.flash('#ffe680', .6); S.shake(1.6); cur.act = 'flail'; const from = R.orb.getWorldPosition(V(0, 0, 0)); x.m.forEach(p => S.bolt(from, top(seat.get(p)), '#bff6ff', .9)); h.textContent = 'ZAP!'; sub.textContent = `${x.name} got the live fuse`; await sleep(1); cur.act = 'fallen'; await comment(C.DEN_ZAP); dead = x; }
+      if (i === live) { dim = 2; c.color.set('#ff3b1f'); c.emissive.set('#a01800'); S.camTo(V(-s * 1.6, 3.2, 5.6), V(s * 1.6, 1.5, 0), 6); A.sfx.zap(); A.scream(); S.flash('#ffe680', .6); S.shake(1.6); cur.act = 'flail'; const from = R.orb.getWorldPosition(V(0, 0, 0)); x.m.forEach(p => S.bolt(from, top(seat.get(p)), '#bff6ff', .9)); h.textContent = 'ZAP!'; sub.textContent = `${x.name} got the live fuse`; await sleep(1); cur.act = 'fallen'; await comment(C.DEN_ZAP, pick(x.m)); dead = x; }
       else { c.color.set('#2a2540'); c.emissive.set('#000'); dim = 1; tilt = 0; h.textContent = 'Click. Nothing.'; cur.act = 'hype'; A.sfx.blip(); if (i % 2 === 0) await comment(C.DEN_SAFE); else await sleep(1.3); }
     }
     A.play(null); await sleep(.4); box.remove(); S.flash('#000', 1); S.popScene(); board.hidden = false; wide(true); await sleep(.5); await lose(dead, `${esc(dead.name)} got the live fuse`);
   }
   const bags = new Map();                    // every comment is used once before any repeats
-  const comment = (list, p) => { if (!bags.get(list)?.length) bags.set(list, shuffle(list)); const c = bags.get(list).pop(); return say('birkir', fill(c, p?.name || ''), c); };
+  const comment = (list, p) => { if (!bags.get(list)?.length) bags.set(list, shuffle(list)); const c = bags.get(list).pop(); return say('birkir', fill(c, p?.name || ''), c, c.includes('{n}') ? p?.name : ''); };
   let deck = shuffle(C.QUESTIONS), ti = rnd(teams.length); const norm = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '').replace(/^(the|a|an)(?=.{3})/, ''), use = m => { const o = m.filter(online); return o.length ? o : m; };
   while (alive().length > 1) {
     A.play('lava'); let T; do T = teams[ti++ % teams.length]; while (!T.lives); const rich = alive().filter(t => t !== T), Q = pick(rich); wide();
@@ -331,7 +349,7 @@ async function lava() {
       return v;
     });
     [subj, liar].forEach(p => show(p, ...wait('Eyes up')));
-    if (!truth) { await lose(T, `${esc(subj.name)} never answered`); continue; }
+    if (!truth) { await lose(T, `${esc(subj.name)} never answered`); await comment(C.LATE, subj); continue; }
     lie ||= pick(q[2].filter(x => norm(x) !== norm(truth))); const opt = Math.random() < .5 ? [truth, lie] : [lie, truth], up = opt.map(s => s.toUpperCase());
     box.querySelector('p').textContent = `${guess.name}, which one is true?`; const ans = el('ans', up.map(o => `<div>${esc(o)}</div>`).join(''), box); A.sfx.blip(); show(guess, 'choose', { title, options: up });
     const g = await collect([guess], 40, (p, m) => m.v === 0 || m.v === 1 ? m.v : undefined), v = g.get(guess); show(guess, ...wait('Locked in', 'No way back now'));
@@ -358,7 +376,7 @@ async function ending(rank) {
 
 export async function startTV() {
   S.init(); let last = performance.now(); const loop = n => { requestAnimationFrame(loop); const dt = Math.min(.1, (n - last) / 1000); last = n; S.frame(dt); }; requestAnimationFrame(loop);
-  const loc = S.setScene(S.plaza()), a = place(M.hostGreen(), -5.9, 0, .6, .5, 1.25), b = place(M.hostPurple(), 5.9, 0, .6, -.5, 1.25); loc.update = (dt, t) => { loc.portal.userData.spin(t); M.pose(a, 'hype', t); M.pose(b, 'talk', t); S.fireworks(t); }; S.camTo(V(0, 2.6, 10.5), V(0, 2.6, 0), 2, true);
+  const loc = S.setScene(S.plaza(false)), a = place(M.hostGreen(), -5.9, 0, .6, .5, 1.25), b = place(M.hostPurple(), 5.9, 0, .6, -.5, 1.25); loc.update = (dt, t) => { loc.portal.userData.spin(t); M.pose(a, 'hype', t); M.pose(b, 'talk', t); S.fireworks(t); }; S.camTo(V(0, 2.6, 10.5), V(0, 2.6, 0), 2, true);
   const p = el('power', `<div class="title"><span>Hype hype!</span>New Year's Game</div><button>Open the room</button><p>Put this screen on your TV and turn the sound up. 4 to 12 players, one phone each.</p><form><label for="code">On a phone? Type the room code</label> <input id="code" name="room" maxlength="4" autocomplete="off"> <button class="alt">Join</button></form>`);
   if (!params.get('auto')) await new Promise(r => p.querySelector('button').onclick = r); A.unlock(); if (!params.get('auto')) document.documentElement.requestFullscreen?.().catch(() => {});
   // Browsers may block or pause sound. Any click or key wakes it up again.
