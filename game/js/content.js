@@ -33,7 +33,7 @@ export const RULES = [
   'A player from another team secretly types a LIE.',
   'The teammate must pick the truth. Right: 70 coins. Wrong: you lose a life and sink towards the lava.',
   'With 100 coins, the team writing the lie can buy a round of THUNDER ROULETTE against you.',
-  'Four lives. Last team hanging wins.',
+  'Three lives. Last team hanging wins.',
 ];
 // Birkir Birkir's comments. {n} = the player's name. Keep {n} in every line: he says the name out loud.
 export const RIGHT = [

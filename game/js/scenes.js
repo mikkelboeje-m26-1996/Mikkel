@@ -58,7 +58,7 @@ export function frame(dt) {
   renderer.render(cur.scene, cam);
   for (const l of labels) {
     l.obj.getWorldPosition(tmp); tmp.y += l.h; tmp.project(cam); const vis = tmp.z < 1 && l.obj.visible;
-    l.el.style.display = vis ? '' : 'none'; if (vis) l.el.style.transform = `translate(-50%,-100%) translate(${(tmp.x + 1) / 2 * innerWidth}px,${Math.max(l.el.classList.contains('bubble') ? innerHeight * .1 : 0, (1 - tmp.y) / 2 * innerHeight)}px)`;
+    l.el.style.display = vis ? '' : 'none'; if (vis) l.el.style.transform = `translate(-50%,-100%) translate(${(tmp.x + 1) / 2 * innerWidth}px,${Math.max(l.el.classList.contains('bubble') ? innerHeight * .1 : l.el.classList.contains('arrow') ? (document.querySelector('.quiz')?.getBoundingClientRect().bottom || 0) + l.el.offsetHeight + innerHeight * .025 : 0, (1 - tmp.y) / 2 * innerHeight)}px)`;
   }
 }
 
