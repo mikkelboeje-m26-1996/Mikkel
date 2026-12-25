@@ -42,19 +42,21 @@ export const sfx = {
   heartFast: () => { tone(70, 0, .12, 'sine', .8, 45); tone(62, .16, .14, 'sine', .7, 38); },
   tense: () => { tone(98, 0, 3.6, 'sawtooth', .07, 104); tone(147, 0, 3.6, 'sawtooth', .05, 160); tone(1480, 0, 3.4, 'triangle', .035, 1600); },
   rip: () => { noise(0, 2.4, .5, 300); noise(.5, 1.6, .3, 6000, 'bandpass'); tone(40, 0, 2.2, 'sawtooth', .35, 190); tone(900, 1.1, .9, 'sawtooth', .12, 120); },
+  firework: () => { const v = .5 + Math.random() * .5, d = .45 + Math.random() * .3; tone(500, 0, d, 'sine', .035 * v, 1900); noise(d, .7, .3 * v, 750); tone(75, d, .4, 'sine', .3 * v, 30); for (let i = 0; i < 9; i++) noise(d + .25 + Math.random() * .8, .04, .09 * v, 7000, 'highpass'); },
   boom: () => { noise(0, .8, .3, 900); noise(.15, .6, .12, 6000, 'highpass'); },
 };
 const SONGS = { // [bpm, bass line, lead line, drums]
   lobby: [122, [36, 0, 36, 48, 39, 0, 39, 51, 41, 0, 41, 53, 34, 0, 46, 34], [72, 0, 75, 0, 77, 75, 0, 72, 0, 70, 0, 72, 75, 0, 0, 0], 1],
   run: [152, [40, 40, 52, 40, 43, 43, 55, 43, 45, 45, 57, 45, 38, 38, 50, 38], [76, 0, 79, 76, 0, 83, 0, 79, 81, 0, 79, 76, 74, 0, 71, 0], 1],
   battle: [168, [33, 33, 45, 33, 33, 45, 33, 36, 31, 31, 43, 31, 32, 44, 32, 35], [69, 72, 76, 72, 69, 72, 77, 72, 67, 71, 74, 71, 68, 71, 76, 80], 1],
-  lava: [84, [28, 0, 0, 28, 0, 0, 29, 0, 28, 0, 0, 28, 0, 34, 0, 0], [0, 0, 64, 0, 0, 65, 0, 0, 0, 0, 64, 0, 70, 0, 0, 0], 0],
+  pair: [84, [28, 0, 0, 28, 0, 0, 29, 0, 28, 0, 0, 28, 0, 34, 0, 0], [0, 0, 64, 0, 0, 65, 0, 0, 0, 0, 64, 0, 70, 0, 0, 0], 0],
+  lava: [54, [21, 0, 0, 0, 0, 0, 21, 0, 22, 0, 0, 0, 0, 0, 20, 0], [0, 0, 0, 0, 57, 0, 0, 0, 0, 0, 63, 0, 0, 0, 58, 0], 0, 1],
   den: [66, [26, 0, 0, 0, 0, 0, 27, 0, 26, 0, 0, 0, 0, 0, 32, 0], [0, 0, 0, 62, 0, 0, 0, 0, 0, 0, 63, 0, 0, 68, 0, 0], 0],
   win: [134, [41, 41, 53, 41, 46, 46, 58, 46, 48, 48, 60, 48, 41, 53, 41, 41], [77, 0, 81, 84, 82, 0, 81, 77, 79, 0, 76, 79, 77, 0, 0, 0], 1],
 };
 export function play(name) {
   if (music === name) return; music = name; clearInterval(timer); if (!name || !ac) return;
-  const [bpm, bass, lead, drums] = SONGS[name], st = 60 / bpm / 2; let i = 0, next = ac.currentTime + .05; const hz = n => 440 * 2 ** ((n - 69) / 12);
+  const [bpm, bass, lead, drums, gloom] = SONGS[name], st = 60 / bpm / 2; let i = 0, next = ac.currentTime + .05; const hz = n => 440 * 2 ** ((n - 69) / 12);
   timer = setInterval(() => {
     if (next < ac.currentTime - 1) next = ac.currentTime;
     out = bus;
@@ -62,6 +64,11 @@ export function play(name) {
       const at = Math.max(0, next - ac.currentTime), k = i % 16;
       if (bass[k]) tone(hz(bass[k]), at, st * .9, 'triangle', .26);
       if (lead[k] && (i >> 4) % 4 > 0) tone(hz(lead[k]), at, st * 1.2, 'square', .035);
+      if (gloom) {                                          // slow, dark cave: drone, far bell, rumbling lava
+        if (k === 0) { tone(55, at, st * 17, 'sawtooth', .07, 53); tone(82.4, at, st * 17, 'triangle', .13, 77.8); tone(110.6, at, st * 17, 'triangle', .08, 104); noise(at, st * 15, .11, 260); }
+        if (k === 8 && i % 32 > 16) { tone(311, at, 3.2, 'sine', .1, 308); tone(440, at + .02, 2.4, 'sine', .05, 436); }
+        if (k === 12) tone(41, at, 1.6, 'sine', .45, 28);
+      }
       if (drums) { if (k % 4 === 0) tone(130, at, .12, 'sine', .4, 40); if (k % 8 === 4) noise(at, .11, .13, 4000); noise(at, .03, .035, 9000, 'highpass'); }
       next += st; i++;
     }
@@ -69,7 +76,7 @@ export function play(name) {
   }, 40);
 }
 // ---------- recorded voices and screams (files in the sound folder) ----------
-const FILES = [...Object.values(CLIPS), 's_1.mp3', 's_2.mp3', 's_3.mp3', 's_fall.mp3'];
+const FILES = [...Object.values(CLIPS), 's_1.mp3', 's_2.mp3', 's_3.mp3', 's_fall.mp3', 's_niels.mp3', 's_albert.mp3'];
 async function load(f) {
   try {
     let data; const inline = window.SOUND?.[f];                                  // the one-file preview carries its sounds inside
@@ -80,6 +87,7 @@ async function load(f) {
 async function loadAll() { await Promise.all(FILES.map(load)); for (const e of ['mp3', 'wav', 'ogg']) if (!buf.wilhelm) { await load('wilhelm.' + e); buf.wilhelm = buf['wilhelm.' + e]; } }
 function sample(f, vol = 1.5, rate = 1) { if (!awake() || !buf[f]) return null; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf[f]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(master); s.start(); return s; }
 export const scream = () => sample('s_' + (1 + Math.random() * 3 | 0) + '.mp3', 1.7, .9 + Math.random() * .3);
+export const hostScream = w => sample(w === 'green' ? 's_niels.mp3' : 's_albert.mp3', 1.7);
 export const lavaScream = () => sample('wilhelm', 2) || sample('s_fall.mp3', 1.8);   // put sound/wilhelm.mp3 in place and it is used
 export const clip = (who, text, vol) => sample(CLIPS[who + '|' + text], vol);
 

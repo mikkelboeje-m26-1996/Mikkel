@@ -7,7 +7,7 @@ import { hostRoom } from './net.js';
 import qrcode from '../lib/qr.js';
 
 const { V } = S, params = new URLSearchParams(location.search), FAST = +params.get('fast') || 1;
-const MIN = 4, MAX = 12, LIVES = 3, REWARD = 70, PRICE = 100;
+const MIN = 4, MAX = 12, LIVES = 4, REWARD = 70, PRICE = 100;
 const ui = document.getElementById('ui'), rnd = n => Math.random() * n | 0, pick = a => a[rnd(a.length)];
 const shuffle = a => { a = [...a]; for (let i = a.length; i > 1;) { const j = rnd(i--);[a[i], a[j]] = [a[j], a[i]]; } return a; };
 const fill = (s, n) => s.replace(/\{n\}/g, () => n);
@@ -156,8 +156,8 @@ async function intro() {
 const RUN_LENGTH = 46, RUN_SECONDS = 24;       // distance, and how many seconds of running it takes
 async function redLight() {
   clear(); const n = players.length, loc = S.setScene(S.track(n, RUN_LENGTH)); S.camTo(V(0, 6.2, 11), V(0, .6, -6), 2, true);
-  const Z = place(M.pikpik(), 0, 0, -RUN_LENGTH - .5, Math.PI, 2.5); let ang = Math.PI, want = Math.PI, alert = 0, redFor = 0, light = 'green', until = 0, now = 0, tease = 0, force = false, warned = false, chat = 2.5, caught = 0, reds = 0, beat = 0, shot = 'eye', scan = 0, scanTo = 0, scanAt = 0, zoomK = 0;
-  players.forEach((p, i) => { place(fresh(p), (i - (n - 1) / 2) * 1.35, 0, 3, Math.PI, .9); Object.assign(p, { prog: 0, done: false, holding: false, stun: 0, lock: false }); S.label(p.obj, p.name, { h: 2.3 }); });
+  const Z = place(M.pikpik(), 0, 0, -RUN_LENGTH - .5, Math.PI, 2.5); let ang = Math.PI, want = Math.PI, alert = 0, redFor = 0, light = 'green', until = 0, now = 0, tease = 0, force = false, warned = false, chat = 2.5, caught = 0, reds = 0, beat = 0, shot = 'eye', scan = 0, scanTo = 0, scanAt = 0, zoomK = 0, judge = 0, look = 3, culprits = [], mark = null;
+  players.forEach((p, i) => { place(fresh(p), (i - (n - 1) / 2) * 1.35, 0, 3, Math.PI, .9); Object.assign(p, { prog: 0, done: false, seen: false, home: undefined, holding: false, stun: 0, lock: false }); S.label(p.obj, p.name, { h: 2.3 }); });
   const ban = el('banner slab low', '<div class="big">Red light, green light</div><p>Hold the button to run. Let go when Pik Pik turns around!</p>'), set = (c, a, b) => { ban.className = 'banner slab low ' + c; ban.innerHTML = `<div class="big">${a}</div><p>${b}</p>`; };
   showAll('run'); let live = false, over; const finished = new Promise(r => over = r);
   inbox = (p, m) => { if (m.t === 'hold') { p.holding = !!m.on; p.lock = false; } };
@@ -169,31 +169,43 @@ async function redLight() {
       now += dt; chat -= dt;
       if (chat < 0 && light === 'green' && !warned) { chat = 3; pik(Z, pick(['Pik pik?', 'Pik... pik...', 'Pik!']), 6.6); }
       if (light === 'green' && !warned && until - now < 1.15) { warned = true; A.play(null); A.sfx.warn(); set('warn', 'Careful...', 'Pik Pik is about to turn around!'); }
-      if (now > until) {
-        if (light === 'green') { light = 'red'; warned = false; want = 0; redFor = 0; beat = .5; shot = reds++ % 3 === 2 ? 'faces' : 'eye'; until = now + 2.7 + Math.random() * 1.8; A.sfx.turn(); A.play(null); A.sfx.tense(); set('stop', 'FREEZE!', pick(['It is looking for you...', 'Do not even blink...', 'Who moved?'])); }
-        else { light = 'green'; want = Math.PI; until = now + 2.4 + Math.random() * 2.8; if (Math.random() < .3) setTimeout(() => { if (light === 'green' && !warned) tease = Math.PI; }, 700 / FAST); A.play('run'); set('go', 'RUN!', 'It is not looking...'); }
+      // green -> red (it LOOKS, and remembers who moved) -> judge (it names them, THEN the thunder falls) -> green
+      if (light === 'green' && now > until) {
+        light = 'red'; warned = false; want = 0; redFor = 0; judge = 0; beat = .5; look = 2.8 + Math.random() * 1.1; culprits = []; A.sfx.turn(); A.play(null); A.sfx.tense(); set('stop', 'FREEZE!', pick(['It is looking for you...', 'Do not even blink...', 'Who moved?']));
+      } else if (light === 'red' && !judge && redFor > look) {
+        judge = 1; const who = culprits = players.filter(p => p.seen && !p.done);
+        if (!who.length) { until = now + 1; set('go', 'Nobody moved...', 'Lucky you'); }
+        else {
+          const names = who.map(p => p.name); set('stop', `${esc(names.length > 3 ? names.length + ' players' : names.join(' and '))} moved!`, 'Pik Pik saw everything'); pik(Z, 'PIK PIK!!', 6.6); A.sfx.siren(); caught = 99;
+          until = now + 1.3 + who.length * .4 + 1.7; mark = { at: now + 1.3, list: [...who] };
+        }
+      } else if (light === 'red' && judge && now > until) {
+        light = 'green'; judge = 0; caught = 0; want = Math.PI; until = now + 2.4 + Math.random() * 2.8; if (Math.random() < .3) setTimeout(() => { if (light === 'green' && !warned) tease = Math.PI; }, 700 / FAST); A.play('run'); set('go', 'RUN!', 'It is not looking...'); players.forEach(p => { p.seen = false; p.home = undefined; });
       }
-      if (light === 'red') { redFor += dt; beat -= dt; if (beat < 0) { beat = Math.max(.42, .85 - redFor * .12); A.sfx.heartFast(); } }
+      if (mark && now > mark.at) { const p = mark.list.shift(); mark.at = now + .4; if (!mark.list.length) mark = null; if (p) zapHome(p); }
+      if (light === 'red') { redFor += dt; if (!judge) beat -= dt; if (beat < 0 && !judge) { beat = Math.max(.42, .85 - redFor * .12); A.sfx.heartFast(); } }
     }
-    const watch = live && light === 'red' && redFor > .5;          // half a second to react
+    const watch = live && light === 'red' && redFor > .5 && !judge;          // half a second to react
     let lead = 0;
     for (const p of players) {
-      if (p.bot && live && !p.done) { if (light === 'green') { p.holding = true; p.slip = Math.random() < .12; } else if (redFor > .2 && !p.slip) p.holding = false; }
-      p.stun = Math.max(0, p.stun - dt); const run = live && p.holding && !p.done && !p.stun && !p.lock;
-      if (run && watch) { zapHome(p); } else if (run) { p.prog = Math.min(1, p.prog + dt / RUN_SECONDS * (1 + now / 90)); if (p.prog >= 1) { p.done = true; A.sfx.coin(); S.burst(top(p.obj), S.CONF); show(p, ...wait('You made it!', 'Cheer for the slow ones')); } }
+      if (p.bot && live && !p.done) { if (light === 'green') { p.holding = true; p.slip = Math.random() < .12; } else if (redFor > .2 && (!p.slip || redFor > 1.4)) p.holding = false; }
+      p.stun = Math.max(0, p.stun - dt); const run = live && p.holding && !p.done && !p.stun && !p.lock && !judge;
+      if (run && watch) { p.seen = true; p.prog = Math.min(.97, p.prog + dt / RUN_SECONDS * .5); } else if (run && !(light === 'red' && p.prog > .96)) { p.prog = Math.min(1, p.prog + dt / RUN_SECONDS * (1 + now / 90)); if (p.prog >= 1) { p.done = true; A.sfx.coin(); S.burst(top(p.obj), S.CONF); show(p, ...wait('You made it!', 'Cheer for the slow ones')); } }
       if (!p.fly) p.obj.position.z = 3 - p.prog * RUN_LENGTH; if (p.done) p.obj.rotation.y += (0 - p.obj.rotation.y) * dt * 3;
       M.pose(p.obj, p.stun > 0 ? 'fallen' : p.done ? 'win' : run ? 'run' : light === 'red' && p.prog ? 'freeze' : 'idle', run || p.stun ? t : light === 'red' && !p.done ? 0 : t); if (!p.done) lead = Math.max(lead, p.prog);
     }
-    const back = Math.min(...players.map(p => p.done ? 1 : p.prog)), zoom = live && light === 'red' && redFor > .3 && !caught;
+    const back = Math.min(...players.map(p => p.done ? 1 : p.prog)), zoom = live && light === 'red' && redFor > .3 && !judge;
     zoomK = zoom ? zoomK + dt : 0;
-    if (zoom && shot === 'eye') S.camTo(V(Math.sin(zoomK * .9) * 1.3, 4.3, 7.4 - RUN_LENGTH - Math.min(2.2, zoomK * .75)), V(0, 3.3, -RUN_LENGTH - .5), 5);                       // creep closer to the eye
-    else if (zoom) { const z = 3 - lead * RUN_LENGTH, w = (n - 1) / 2 * 1.35; S.camTo(V(Math.sin(zoomK * .8 - .9) * w * .8, 2.1, z - 4.6), V(Math.sin(zoomK * .8 - .9) * w, 1.35, z), 5); }     // pan along the frozen faces
-    else S.camTo(V(0, 6.2 + n * .22, 11 + n * .3 - back * (RUN_LENGTH - 12)), V(0, .6, -4.5 - back * (RUN_LENGTH - 14)), caught ? 9 : light === 'red' ? 2.5 : 4);
+    const half = look * .52, cut = zoom && redFor > half && shot === 'eye'; shot = zoom && redFor > half ? 'faces' : 'eye'; if (cut) zoomK = 0;
+    if (zoom && shot === 'eye') S.camTo(V(Math.sin(zoomK * .9) * 1.3, 4.3, 7.4 - RUN_LENGTH - Math.min(2.2, zoomK * .75)), V(0, 3.3, -RUN_LENGTH - .5), 5);          // first: the eye, searching
+    else if (zoom) { const z = 3 - lead * RUN_LENGTH, w = (n - 1) / 2 * 1.35, q = Math.sin(zoomK * 1.1 - .9); S.camTo(V(q * w * .8, 2.1, z - 4.8), V(q * w, 1.35, z), 5, cut); }              // then: the players, standing still (or not)
+    else if (judge && culprits.length) { const zs = culprits.map(p => p.home ?? (p.home = p.obj.position.z)), far = Math.max(...zs); S.camTo(V(0, 6.2, far + 11.5), V(0, 1.6, far - 7), 9, !culprits.shown); culprits.shown = true; }   // last: the guilty ones, and the thunder
+    else S.camTo(V(0, 6.2 + n * .22, 11 + n * .3 - back * (RUN_LENGTH - 12)), V(0, .6, -4.5 - back * (RUN_LENGTH - 14)), light === 'red' ? 2.5 : 4, judge === 1 && !culprits.length); if (judge && !culprits.length) judge = 2;
     if (live && (force || players.every(p => p.done || !online(p)))) { live = false; over(); }
   };
   function zapHome(p) {
     p.stun = 1.6; p.lock = !p.bot; p.holding = false; p.fly = true;   // a new press (any message from the phone) unlocks
-    A.sfx.siren(); A.sfx.zap(); A.scream(); if (!caught) pik(Z, 'PIK PIK!!', 6.6); caught = 1.7; set('stop', `${esc(p.name)} moved!`, 'Back to the start'); S.flash('#ffe680', .4); S.shake(.8); S.bolt(Z.position.clone().add(V(0, 5.6, 0)), top(p.obj)); S.burst(top(p.obj), ['#ffe680', '#fff'], 16); M.tint(p.obj, '#5a4a10');
+    A.sfx.zap(); A.scream(); set('stop', `THUNDER for ${esc(p.name)}!`, 'Back to the start'); S.flash('#ffe680', .4); S.shake(.8); S.bolt(Z.position.clone().add(V(0, 5.6, 0)), top(p.obj)); S.burst(top(p.obj), ['#ffe680', '#fff'], 16); M.tint(p.obj, '#5a4a10');
     show(p, 'run', { zap: true }); setTimeout(() => { p.fly = false; p.prog = 0; M.tint(p.obj, '#000000'); }, 900 / FAST);
   }
   await sleep(3.5); for (const c of ['3', '2', '1']) { set('', c, 'Get ready'); A.sfx.blip(); await sleep(.8); }
@@ -243,7 +255,7 @@ async function evolution() {
     S.flash('#fff', .8); A.sfx.boom(); S.scene().remove(Z); cast.pikpik = null; cast.birkir = place(M.birkir(), 0, .5, -3.4, 0, 1.15); S.burst(V(0, 3, -2.5), ['#ffe680', '#ea6a4e', '#5a45b5'], 50, 8, 4, .22);
     cast.roar = 1; A.sfx.scream(); S.shake(1); S.camTo(V(0, 3.4, 5), V(0, 3, -3), 4); await sleep(1.6); cast.roar = 0; await say('birkir', 'BIRKIR BIRKIR!!');
     S.camTo(V(0, 3.4, 11), V(0, 3, 0), 3); await sleep(1); cast.roar = 1; A.sfx.zap(); S.flash('#ffe680', .7); S.shake(2);
-    for (const k of ['green', 'purple']) { const o = cast[k], a = o.position.clone(), s = k === 'green' ? -1 : 1; S.bolt(V(0, 4.5, -2.5), top(o)); o.fly = true; M.tint(o, '#5a4a10');
+    for (const k of ['green', 'purple']) { const o = cast[k], a = o.position.clone(), s = k === 'green' ? -1 : 1; S.bolt(V(0, 4.5, -2.5), top(o)); o.fly = true; M.tint(o, '#5a4a10'); setTimeout(() => A.hostScream(k), k === 'green' ? 80 : 320);
       S.effect(2.6 / FAST, t => { const e = t * t; o.position.set(a.x + s * e * 9, a.y + t * 17, a.z - e * 45); o.rotation.z = t * 22; M.pose(o, 'flail', t * 2.6); o.scale.setScalar(1 - t * .75); }).then(() => { S.burst(o.position.clone(), ['#fff', '#ffe680'], 20, 9, 0, .5, .9); o.visible = false; A.sfx.star(); }); }
     A.sfx.fall(); const w = el('banner slab', '<div class="big">"HYYYYYYYPE...!"</div>'); S.camTo(V(0, 3, 11), V(0, 8, -8), 1.5); await sleep(3.8); w.remove(); cast.roar = 0;
   });
@@ -254,7 +266,7 @@ async function evolution() {
 // ---------- partners and team names ----------
 let teams = [];
 async function pairUp() {
-  A.play('lava'); clear(); S.camTo(V(0, 5, 14), V(0, 3, -2), 1); cast.panic = false; teams = []; const odd = players.length % 2;
+  A.play('pair'); clear(); S.camTo(V(0, 5, 14), V(0, 3, -2), 1); cast.panic = false; teams = []; const odd = players.length % 2;
   const card = el('card slab', `<h2>Choose your partner</h2><p>If your partner is not here, pick someone you know well.</p><p>You may NOT sit next to each other!</p>${odd ? '<p>You are an odd number, so one team gets three players.</p>' : ''}<div class="teams"></div>`), want = new Map();
   const free = () => players.filter(p => !p.team); players.forEach(p => p.team = null);
   const draw = () => card.querySelector('.teams').innerHTML = teams.map(t => `<div>${t.m.map(p => esc(p.name)).join(' + ')}</div>`).join('');
@@ -282,14 +294,14 @@ async function pairUp() {
 }
 
 // ---------- round 3: over the lava ----------
-const hangY = l => [-1.5, 4.5, 5.9, 7.3][l], alive = () => teams.filter(t => t.lives > 0);
+const hangY = l => [-1.5, 4.3, 5.4, 6.4, 7.4][l], alive = () => teams.filter(t => t.lives > 0);
 async function lava() {
   clear(); const out = []; let x = 0; for (const t of teams) { t.w = t.m.length * 1.25; t.x = x + t.w / 2; x += t.w + 1.1; } const W = x - 1.1; teams.forEach(t => t.x -= W / 2);
   const loc = S.setScene(S.cavern(W)), B = place(M.birkir(), 0, 1.4, -7, 0, 1.25); let roar = 0, jump = 0; const wire = M.mat('#b9b4c8');
   const dist = () => Math.max(13.2, (W / 2 + 1.6) / (.414 * S.cam.aspect)), wide = (cut) => S.camTo(V(0, 5.6, dist()), V(0, 4.7, 0), 2, cut), near = t => S.camTo(V(t.x * .6, 5.2, dist() * .82), V(t.x * .55, 5, 0), 2);
   const { Mesh, CylinderGeometry, Group } = await import('../lib/three.js');
   for (const t of teams) {
-    t.y = t.ty = hangY(3); t.gone = false;
+    t.y = t.ty = hangY(LIVES); t.gone = false;
     t.m.forEach((p, i) => { const g = p.rig = new Group(); fresh(p); p.obj.scale.setScalar(.8); g.add(p.obj); g.rotation.z = Math.PI; p.hx = t.x + (i - (t.m.length - 1) / 2) * 1.25; S.scene().add(g); p.rope = new Mesh(new CylinderGeometry(.04, .04, 1, 4), wire); const loop = new Mesh(new CylinderGeometry(.34, .34, .14, 7), wire); loop.position.y = .32; g.add(loop); S.scene().add(p.rope); S.label(g, p.name, { h: .75 }); });
   }
   loc.update = (dt, t) => {
@@ -373,7 +385,7 @@ async function ending(rank) {
   clear(); A.play('win'); const loc = S.setScene(S.podium()); cast = { green: place(M.hostGreen(), -6.2, 0, 1.6, .5), purple: place(M.hostPurple(), 6.2, 0, 1.6, -.5) }; let party = 0;
   rank.forEach((t, r) => t.m.forEach((p, i) => { const c = i - (t.m.length - 1) / 2; fresh(p); if (r < 3) { place(p.obj, loc.X[r] + c * .95, loc.H[r], .1, 0, .85); } else place(p.obj, (r % 2 ? -1 : 1) * (4.6 + (r - 3) * .5) + c * .8, 0, -2.6, 0, .8); }));
   rank.slice(0, 3).forEach((t, r) => S.label(t.m[0].obj, `${r + 1}. ${t.name}`, { h: 3, cls: 'team' }));
-  loc.update = (dt, t) => { S.fireworks(t, 12, 7, -14); if (t - party > .5 || t < party) { party = t; S.burst(V((Math.random() - .5) * 9, 8, 0), S.CONF, 12, 2, 2.4, .12, 2.6); } for (const k of ['green', 'purple']) M.pose(cast[k], cast.sick === k ? 'sneeze' : talker === k ? 'talk' : 'clap', t); rank.forEach((x, r) => x.m.forEach(p => M.pose(p.obj, r === 0 ? 'win' : r < 3 ? 'clap' : 'idle', t))); };
+  loc.update = (dt, t) => { if (S.fireworks(t, 12, 7, -14)) A.sfx.firework(); if (t - party > .5 || t < party) { party = t; S.burst(V((Math.random() - .5) * 9, 8, 0), S.CONF, 12, 2, 2.4, .12, 2.6); } for (const k of ['green', 'purple']) M.pose(cast[k], cast.sick === k ? 'sneeze' : talker === k ? 'talk' : 'clap', t); rank.forEach((x, r) => x.m.forEach(p => M.pose(p.obj, r === 0 ? 'win' : r < 3 ? 'clap' : 'idle', t))); };
   S.camTo(V(0, 2.4, 6), V(0, 2.8, 0), 1.2, true); S.camTo(V(0, 3.4, 12.5), V(0, 2.4, 0), 1); A.sfx.win(); el('podium', '<div class="title">Happy New Year!</div>');
   rank.forEach((t, r) => t.m.forEach(p => show(p, ...wait(r ? `You came in as number ${r + 1}` : 'YOU WIN!', 'Happy New Year!'))));
   await sleep(3); await cutscene(async () => { cast.sick = 'purple'; A.sfx.sneeze(); await sleep(2); cast.sick = null; await lines(C.ENDING.map(([w, t]) => [w, t.replace('{w}', () => rank[0].name)])); });

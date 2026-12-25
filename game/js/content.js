@@ -33,7 +33,7 @@ export const RULES = [
   'A player from another team secretly types a LIE.',
   'The teammate must pick the truth. Right: 70 coins. Wrong: you lose a life and sink towards the lava.',
   'With 100 coins, the team writing the lie can buy a round of THUNDER ROULETTE against you.',
-  'Three lives. Last team hanging wins.',
+  'Four lives. Last team hanging wins.',
 ];
 // Birkir Birkir's comments. {n} = the player's name. Keep {n} in every line: he says the name out loud.
 export const RIGHT = [
@@ -129,7 +129,7 @@ export const QUESTIONS = [
   ["What is {n}'s favourite holiday tradition?", 'What is your favourite holiday tradition?', ['The food', 'The presents', 'The fireworks']],
   ['Which language would {n} love to speak?', 'Which language would you love to speak?', ['Spanish', 'Japanese', 'Italian']],
   ['What would {n} do in a zombie apocalypse?', 'What would you do in a zombie apocalypse?', ['Hide', 'Fight', 'Become a zombie']],
-  ["What is {n}'s most used emoji?", 'Which emoji do you use the most? (describe it in words)', ['Crying laughing', 'Thumbs up', 'Skull']],
+  ["What is {n}'s guilty pleasure?", 'What is your guilty pleasure?', ['Reality TV', 'Eating in bed', 'Singing in the shower']],
   ["What is {n}'s dream car?", 'What is your dream car?', ['A Porsche', 'A camper van', 'A Tesla']],
   ['What can {n} not leave the house without?', 'What can you not leave the house without?', ['Headphones', 'Lip balm', 'Coffee']],
 ];

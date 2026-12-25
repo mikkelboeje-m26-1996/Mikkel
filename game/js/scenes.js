@@ -46,7 +46,7 @@ export function burst(at, colors, n = 26, v = 5, grav = 6, sz = .13, dur = 1.1) 
 }
 export const CONF = ['#ffc52e', '#69a83c', '#8f2f9c', '#ea6a4e', '#59d6c9', '#f3ecd8'];
 let lastFw = 0;
-export function fireworks(t, x = 14, y = 9, z = -16) { if (t - lastFw < 0) lastFw = t; if (t - lastFw > 1.1) { lastFw = t; burst(V((Math.random() - .5) * 2 * x, y + Math.random() * 4, z), [CONF[Math.random() * 5 | 0], '#fff'], 24, 5, 3, .22, 1.3); } }
+export function fireworks(t, x = 14, y = 9, z = -16) { if (t - lastFw < 0) lastFw = t; if (t - lastFw > 1.1) { lastFw = t; burst(V((Math.random() - .5) * 2 * x, y + Math.random() * 4, z), [CONF[Math.random() * 5 | 0], '#fff'], 24, 5, 3, .22, 1.3); return true; } }
 
 const tmp = V(0, 0, 0);
 export function frame(dt) {
