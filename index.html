@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mikkel</title>
+
+  <!-- CSS: bestemmer, hvordan siden ser ud -->
+  <style>
+    :root {
+      --baggrund: #9fd8c4;   /* Sidens farve. Prøv at ændre den! */
+      --tekst: #14213d;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: clamp(20px, 5vw, 64px);
+      background: var(--baggrund);
+      color: var(--tekst);
+      font: 1.125rem/1.6 "Trebuchet MS", "Segoe UI", sans-serif;
+      transition: background-color 0.3s;
+    }
+
+    main { max-width: 960px; margin: 0 auto; }
+
+    h1 {
+      margin: 0 0 24px;
+      font-size: clamp(4rem, 19vw, 13rem);
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }
+
+    .intro {
+      max-width: 28ch;
+      margin: 0 0 56px;
+      font-size: clamp(1.4rem, 3.5vw, 2rem);
+      line-height: 1.35;
+    }
+
+    section {
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      gap: 8px 32px;
+      padding: 24px 0;
+      border-top: 3px solid var(--tekst);
+    }
+
+    h2 { margin: 0; font-size: 1.125rem; }
+    p, ul { margin: 0; max-width: 60ch; }
+    ul { padding-left: 1.2em; }
+    a { color: inherit; font-weight: bold; text-underline-offset: 4px; }
+
+    button {
+      margin-top: 32px;
+      padding: 12px 24px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--tekst);
+      color: white;
+      font: inherit;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    a:focus-visible, button:focus-visible {
+      outline: 3px solid var(--tekst);
+      outline-offset: 4px;
+    }
+
+    /* På en smal skærm, for eksempel en telefon */
+    @media (max-width: 600px) {
+      section { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      body { transition: none; }
+    }
+  </style>
+</head>
+
+<!-- HTML: sidens indhold. Her retter du teksten -->
+<body>
+  <main>
+    <h1>Mikkel</h1>
+    <p class="intro">Hej! Det her er min første hjemmeside.</p>
+
+    <section>
+      <h2>Om mig</h2>
+      <p>Jeg er lige begyndt at kode, og siden her vokser, efterhånden som jeg lærer mere.</p>
+    </section>
+
+    <section>
+      <h2>Det lærer jeg</h2>
+      <ul>
+        <li>HTML, som er sidens indhold</li>
+        <li>CSS, som er sidens udseende</li>
+        <li>JavaScript, som får siden til at reagere</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Find mig</h2>
+      <p><a href="https://github.com/mikkelboeje-m26-1996">GitHub</a></p>
+    </section>
+
+    <button id="farveknap" type="button">Skift farve</button>
+  </main>
+
+  <!-- JavaScript: det, der sker, når man trykker på knappen -->
+  <script>
+    const farver = ["#9fd8c4", "#ffc857", "#f7a6a0", "#a9c7f5"];
+    let nummer = 0;
+
+    document.getElementById("farveknap").addEventListener("click", function () {
+      nummer = (nummer + 1) % farver.length;  // Gå til næste farve, og start forfra efter den sidste
+      document.documentElement.style.setProperty("--baggrund", farver[nummer]);
+    });
+  </script>
+</body>
+</html>
