@@ -1,9 +1,10 @@
 // Sound effects, music and voices. Everything is generated in the browser.
-let ac, master, noiseBuf, music = null, timer;
+import { CLIPS } from './voices.js';
+let ac, master, bus, out, noiseBuf, music = null, timer; const buf = {}; let talking = null;
 export function unlock() {
   if (ac) return ac.resume();
   try {
-    ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .5; master.connect(ac.destination);
+    ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .5; master.connect(ac.destination); out = master; bus = ac.createGain(); bus.connect(master); loadAll();
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     speechSynthesis?.getVoices();
   } catch (e) { ac = null; }
@@ -11,12 +12,12 @@ export function unlock() {
 function tone(f, at, dur, type = 'square', vol = .15, to = f) {
   if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
   o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(master); o.start(t); o.stop(t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur);
 }
 function noise(at, dur, vol = .2, freq = 2000, type = 'lowpass') {
   if (!ac) return; const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(), t = ac.currentTime + at;
   s.buffer = noiseBuf; s.loop = true; f.type = type; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, freq * .15), t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(f).connect(g).connect(master); s.start(t); s.stop(t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + dur);
 }
 export const sfx = {
   blip: () => tone(660, 0, .08, 'square', .1, 990),
@@ -35,6 +36,8 @@ export const sfx = {
   star: () => [1568, 2093, 2637].forEach((f, i) => tone(f, i * .09, .5, 'triangle', .15)),
   win: () => [523, 523, 523, 698, 880, 784, 880, 1047].forEach((f, i) => tone(f, [0, .12, .24, .36, .6, .84, .96, 1.1][i], .3, 'square', .14)),
   sneeze: () => { tone(500, 0, .25, 'triangle', .15, 800); noise(.3, .35, .5, 4000, 'highpass'); },
+  warn: () => { [0, .22, .41, .57, .7, .81, .9, .98].forEach((t, i) => tone(330 + i * 55, t, .07, 'square', .16)); tone(50, 0, 1.1, 'sawtooth', .22, 130); noise(0, 1.1, .1, 500); },
+  siren: () => { for (let i = 0; i < 4; i++) tone(i % 2 ? 620 : 930, i * .16, .15, 'sawtooth', .2); },
   boom: () => { noise(0, .8, .3, 900); noise(.15, .6, .12, 6000, 'highpass'); },
 };
 const SONGS = { // [bpm, bass line, lead line, drums]
@@ -42,6 +45,7 @@ const SONGS = { // [bpm, bass line, lead line, drums]
   run: [152, [40, 40, 52, 40, 43, 43, 55, 43, 45, 45, 57, 45, 38, 38, 50, 38], [76, 0, 79, 76, 0, 83, 0, 79, 81, 0, 79, 76, 74, 0, 71, 0], 1],
   battle: [168, [33, 33, 45, 33, 33, 45, 33, 36, 31, 31, 43, 31, 32, 44, 32, 35], [69, 72, 76, 72, 69, 72, 77, 72, 67, 71, 74, 71, 68, 71, 76, 80], 1],
   lava: [84, [28, 0, 0, 28, 0, 0, 29, 0, 28, 0, 0, 28, 0, 34, 0, 0], [0, 0, 64, 0, 0, 65, 0, 0, 0, 0, 64, 0, 70, 0, 0, 0], 0],
+  den: [66, [26, 0, 0, 0, 0, 0, 27, 0, 26, 0, 0, 0, 0, 0, 32, 0], [0, 0, 0, 62, 0, 0, 0, 0, 0, 0, 63, 0, 0, 68, 0, 0], 0],
   win: [134, [41, 41, 53, 41, 46, 46, 58, 46, 48, 48, 60, 48, 41, 53, 41, 41], [77, 0, 81, 84, 82, 0, 81, 77, 79, 0, 76, 79, 77, 0, 0, 0], 1],
 };
 export function play(name) {
@@ -49,6 +53,7 @@ export function play(name) {
   const [bpm, bass, lead, drums] = SONGS[name], st = 60 / bpm / 2; let i = 0, next = ac.currentTime + .05; const hz = n => 440 * 2 ** ((n - 69) / 12);
   timer = setInterval(() => {
     if (next < ac.currentTime - 1) next = ac.currentTime;
+    out = bus;
     while (next < ac.currentTime + .15) {
       const at = Math.max(0, next - ac.currentTime), k = i % 16;
       if (bass[k]) tone(hz(bass[k]), at, st * .9, 'triangle', .26);
@@ -56,20 +61,41 @@ export function play(name) {
       if (drums) { if (k % 4 === 0) tone(130, at, .12, 'sine', .4, 40); if (k % 8 === 4) noise(at, .11, .13, 4000); noise(at, .03, .035, 9000, 'highpass'); }
       next += st; i++;
     }
+    out = master;
   }, 40);
 }
-// voices: pitch and speed per character
-const VOICES = { green: [.75, 1.12, 0], purple: [1.5, 1.2, 1], zibbit: [2, 1.3, 2], birkir: [.35, .95, 0], text: [1, 1, 3] };
-export function speak(text, who, fast = 1) {
-  const est = Math.max(1.6, text.length * .068) / fast;
+// ---------- recorded voices and screams (files in the sound folder) ----------
+const FILES = [...Object.values(CLIPS), 's_1.mp3', 's_2.mp3', 's_3.mp3', 's_fall.mp3'];
+async function load(f) {
+  try {
+    let data; const inline = window.SOUND?.[f];                                  // the one-file preview carries its sounds inside
+    if (inline) data = Uint8Array.from(atob(inline), c => c.charCodeAt(0)).buffer; else if (window.SOUND) return; else { const r = await fetch('sound/' + f); if (!r.ok) return; data = await r.arrayBuffer(); }
+    buf[f] = await ac.decodeAudioData(data);
+  } catch { /* no file: a replacement is used */ }
+}
+async function loadAll() { await Promise.all(FILES.map(load)); for (const e of ['mp3', 'wav', 'ogg']) if (!buf.wilhelm) { await load('wilhelm.' + e); buf.wilhelm = buf['wilhelm.' + e]; } }
+function sample(f, vol = 1.5, rate = 1) { if (!ac || !buf[f]) return null; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf[f]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(master); s.start(); return s; }
+export const scream = () => sample('s_' + (1 + Math.random() * 3 | 0) + '.mp3', 1.7, .9 + Math.random() * .3);
+export const lavaScream = () => sample('wilhelm', 2) || sample('s_fall.mp3', 1.8);   // put sound/wilhelm.mp3 in place and it is used
+export const clip = (who, text, vol) => sample(CLIPS[who + '|' + text], vol);
+
+// Says a line. key = the line as written in content.js (before a name is filled in).
+const PITCH = { green: [.8, 1.1], purple: [1.8, 1.35], pikpik: [2, 1.3], birkir: [.1, .8], text: [1, 1] };
+export function speak(text, who, fast = 1, key = text) {
+  const est = Math.max(1.4, text.length * .068) / fast;
   return new Promise(res => {
+    const f = CLIPS[who + '|' + key];
+    if (fast === 1 && ac && buf[f]) {
+      hush(); const s = talking = sample(f); bus.gain.setTargetAtTime(.35, ac.currentTime, .05);
+      s.onended = () => { if (talking === s) { talking = null; bus.gain.setTargetAtTime(1, ac.currentTime, .2); } setTimeout(res, 250); }; return;
+    }
     const start = performance.now(); let ended = false;
     const finish = () => { if (ended) return; ended = true; setTimeout(res, Math.max(150, est * 1000 - (performance.now() - start))); };
     const en = window.speechSynthesis ? speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)) : [];
     if (fast > 1 || !en.length || !ac) return setTimeout(res, est * 1000);
-    const [p, r, vi] = VOICES[who] || VOICES.text, u = new SpeechSynthesisUtterance(text.replace(/HYPE/g, 'hype').toLowerCase());
-    u.voice = en[vi % en.length]; u.lang = u.voice.lang; u.pitch = p; u.rate = r; u.onend = u.onerror = finish;
+    const [p, r] = PITCH[who] || PITCH.text, u = new SpeechSynthesisUtterance(text.toLowerCase());
+    u.voice = en[0]; u.lang = u.voice.lang; u.pitch = p; u.rate = r; u.onend = u.onerror = finish;
     speechSynthesis.cancel(); speechSynthesis.speak(u); setTimeout(finish, est * 2000 + 2500);
   });
 }
-export const hush = () => window.speechSynthesis?.cancel();
+export const hush = () => { try { talking?.stop(); } catch {} window.speechSynthesis?.cancel(); };

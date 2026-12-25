@@ -1,22 +1,26 @@
 // Everything that is said or asked in the game. Edit freely. {n} = the player's name.
-export const HOSTS = { green: 'BIG HYPE', purple: 'LIL HYPE', zibbit: 'ZIBBIT', birkir: 'BIRKIR' };
+export const HOSTS = { green: 'HYPEMAN NIELS', purple: 'HYPEMAN ALBERT', pikpik: 'PIK PIK', birkir: 'BIRKIR BIRKIR' };
 
 export const INTRO = [
   ['green', "HYPE HYPE!! Welcome to the NEW YEAR'S GAME! HYPE!"],
   ['purple', 'Listen up! A hole has been ripped open between our world and the Monster Dimension!'],
-  ['green', 'And something crawled out. A ZIBBIT has been spotted! Tiny legs. One eye. Ten thousand volts.'],
+  ['pikpik', 'Pik pik!'],
+  ['green', 'What was THAT?! Something crawled out. It is called PIK PIK! Tiny legs. One eye. Ten thousand volts.'],
+  ['pikpik', 'Pik pik! Pik pik!'],
   ['purple', 'We have to catch it and seal the hole before midnight, or there IS no new year! Hype hype!'],
-  ['green', 'Find the Zibbit. Sneak up on it. But make sure it does NOT see you...'],
+  ['green', 'Find Pik Pik. Sneak up on it. But make sure it does NOT see you...'],
   ['purple', '...or it drops a THUNDER right on your head! HYPE!'],
 ];
 export const AFTER_RUN = [
   ['green', 'YES! Great work! HYPE!'],
   ['purple', 'Now beat it in battle, so we can lock it inside a Catch Capsule!'],
+  ['pikpik', 'Pik pik pik!'],
   ['green', 'Hurry up! Midnight is coming! HYPE HYPE!'],
 ];
 export const AFTER_LOSS = [
   ['green', 'What the FUCK?! Hype?!'],
-  ['purple', 'What have you DONE? You were supposed to BEAT the Zibbit!'],
+  ['purple', 'What have you DONE? You were supposed to BEAT Pik Pik!'],
+  ['pikpik', 'Pik pik!'],
   ['green', 'This means the END OF THE WORLD! Hype hype hype HYPE!!'],
 ];
 export const BIRKIR_SPEECH = [
@@ -31,7 +35,39 @@ export const RULES = [
   'With 100 coins, the team writing the lie can buy a round of THUNDER ROULETTE against you.',
   'Three lives. Last team hanging wins.',
 ];
-export const RIGHT = ["Well, well. Back in one piece, {n}?", 'You got lucky this time, {n}.', 'Hmm. Maybe I should ask harder questions?', 'Birkir... even a blind monster finds a snack, {n}.'];
+// Birkir Birkir's comments. {n} = the player who had to choose.
+export const RIGHT = [
+  'Well, well. Back in one piece, {n}?',
+  'You got lucky this time, {n}.',
+  'Birkir... even a blind monster finds a snack, {n}.',
+  'Correct. I hate it when that happens, {n}.',
+  'Did you two practise this in the car, {n}?',
+  'Fine! Take your filthy coins, {n}!',
+  'Correct? I had already warmed up the lava for you, {n}!',
+  'Ugh. True friendship. Disgusting. Birkir birkir!',
+  'Impressive, {n}. Now do it without sweating.',
+  'Right answer. Wrong haircut, {n}.',
+  'You actually listen to each other? How creepy, {n}.',
+  'Do not smile at me, {n}. I still have the lever.',
+];
+export const WRONG = [
+  'WRONG! Birkir birkir! Have you two even met, {n}?',
+  'Hahaha! And you call yourself a friend, {n}?',
+  'Closer to the lava, {n}. It is lovely this time of year.',
+  'Was that your real answer, {n}, or did you sit on your phone?',
+  'Somebody is sleeping on the sofa tonight, {n}!',
+  'I have eaten rocks that were smarter than you, {n}.',
+  'Birkir birkir! That lie was terrible, and you STILL bought it, {n}!',
+  'Do you smell that, {n}? That is your hair.',
+  'Beautiful. Simply beautiful. Do it again, {n}!',
+  'Your partner will remember this forever, {n}. So will I.',
+  'I almost feel sorry for you, {n}. Almost. Haha!',
+  'Next time, try using the OTHER half of your brain, {n}.',
+];
+export const LATE = ['Tick tock! Too slow! Birkir birkir!', 'Did you fall asleep? The lava did not!'];
+export const DEN = ['Welcome to my back room. Birkir birkir. Nobody leaves without a shock.', 'Oh, I love this game! Six fuses. One of them is very, very angry.'];
+export const DEN_SAFE = ['Click! How boring.', 'Nothing? Try again.', 'Not yet. Birkir birkir...', 'I can hear your heart from here.'];
+export const DEN_ZAP = ['BIRKIR BIRKIR! Crispy!', 'Hahaha! Medium rare!'];
 export const ENDING = [
   ['purple', 'Ah... ah... ACHOO! Space is FREEZING. Hype...'],
   ['green', 'But you did it! Birkir fell back through the hole, and the hole is SEALED! *sniff* Hype!'],

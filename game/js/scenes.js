@@ -18,6 +18,9 @@ export function setScene(s) {
   cur = s; return s;
 }
 export const scene = () => cur?.scene;
+let saved = null;                                    // pushScene = visit another place and come back
+export function pushScene(s) { saved = { cur, fx, labels, p: goal.p.clone(), l: goal.l.clone() }; labels.forEach(l => l.el.style.display = 'none'); fx = []; labels = []; cur = s; return s; }
+export function popScene() { labels.forEach(l => l.el.remove()); cur.scene.traverse(o => o.geometry?.dispose()); for (const f of fx) f.end?.(); ({ cur, fx, labels } = saved); camTo(saved.p, saved.l, 2, true); saved = null; }
 export function camTo(p, l, k = 4, cut = false) { goal.p.copy(p); goal.l.copy(l); goal.k = k; if (cut) { cam.position.copy(p); look.copy(l); } }
 export const shake = a => { shakeAmt = Math.max(shakeAmt, a); };
 export function flash(c = '#fff', o = .55) { const f = document.getElementById('flash'); f.style.transition = 'none'; f.style.background = c; f.style.opacity = o; f.offsetWidth; f.style.transition = 'opacity .6s'; f.style.opacity = 0; }
@@ -55,7 +58,7 @@ export function frame(dt) {
   renderer.render(cur.scene, cam);
   for (const l of labels) {
     l.obj.getWorldPosition(tmp); tmp.y += l.h; tmp.project(cam); const vis = tmp.z < 1 && l.obj.visible;
-    l.el.style.display = vis ? '' : 'none'; if (vis) l.el.style.transform = `translate(-50%,-100%) translate(${(tmp.x + 1) / 2 * innerWidth}px,${(1 - tmp.y) / 2 * innerHeight}px)`;
+    l.el.style.display = vis ? '' : 'none'; if (vis) l.el.style.transform = `translate(-50%,-100%) translate(${(tmp.x + 1) / 2 * innerWidth}px,${Math.max(l.el.classList.contains('bubble') ? innerHeight * .1 : 0, (1 - tmp.y) / 2 * innerHeight)}px)`;
   }
 }
 
@@ -117,4 +120,22 @@ export function podium() {
   const H = [1.9, 1.2, .7], X = [0, -3.2, 3.2], C = ['#ffc52e', '#c9cdd8', '#c07a45'];
   H.forEach((h, i) => { const o = new T.Mesh(new T.BoxGeometry(3, h, 2.2), mat('#fff', { map: tex('noise', C[i], C[i], 2, 1) })); o.position.set(X[i], h / 2, 0); s.add(o); });
   return { scene: s, H, X };
+}
+
+// Birkir's back room, where Thunder Roulette is played
+export function den() {
+  const s = new T.Scene(); s.background = new T.Color('#0d0a14'); s.fog = new T.Fog('#0d0a14', 9, 22);
+  s.add(new T.HemisphereLight('#8f86c8', '#2a1a20', .9)); const light = new T.PointLight('#ffd27a', 70, 16, 1.6); light.position.set(0, 4.6, 0); s.add(light);
+  floor(s, '#5b4334', '#33241d', 24, 24, 'plank', 8);
+  const wall = mat('#fff', { map: tex('check', '#35524b', '#2a423d', 5, 3) }); for (const [x, z, ry] of [[0, -6, 0], [-8, 0, 1.571], [8, 0, -1.571]]) { const w = new T.Mesh(new T.PlaneGeometry(18, 9, 6, 4), wall); w.position.set(x, 4.5, z); w.rotation.y = ry; s.add(w); }
+  const B = (w, h, d, c, x, y, z) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), typeof c === 'string' ? mat(c) : c); o.position.set(x, y, z); s.add(o); return o; }, C = (a, b, h, n, c, x, y, z, p = s) => { const o = new T.Mesh(new T.CylinderGeometry(a, b, h, n), typeof c === 'string' ? mat(c) : c); o.position.set(x, y, z); p.add(o); return o; };
+  const haz = mat('#fff', { map: tex('check', '#ffc52e', '#17142a', 6, 1) }); B(18, .35, .1, haz, 0, 1.6, -5.9);
+  for (let i = 0; i < 5; i++) { const x = -6 + i * 3; if (i !== 2) { B(1.7, 2.2, .7, '#4a4550', x, 1.1, -5.5); B(.18, .18, .1, i % 2 ? '#c4283a' : '#69c24a', x - .5, 1.8, -5.1); B(.9, .5, .1, '#17142a', x + .2, 1.6, -5.1); } C(.13, .13, 9, 5, '#6b5c50', x + 1.4, 4.5, -5.7); }
+  C(2.05, 1.8, .22, 8, mat('#fff', { map: tex('noise', '#2f7d3b', '#2f7d3b', 2, 2) }), 0, 1.06, 0); C(2.15, 2.15, .14, 8, '#4a2c1c', 0, .97, 0); C(.5, .9, .95, 6, '#33241d', 0, .47, 0);
+  C(.02, .02, 3, 3, '#17142a', 0, 6.4, 0); C(.12, .75, .5, 8, '#3c6b5f', 0, 4.95, 0); const bulb = C(.2, .2, .15, 6, mat('#fff3c4', { basic: true }), 0, 4.72, 0);
+  const machine = new T.Group(); machine.position.set(0, 1.17, 0); s.add(machine); C(1, 1.12, .22, 9, '#4a4550', 0, .11, 0, machine); const turret = new T.Group(); turret.position.y = .22; machine.add(turret); C(.86, .86, .1, 6, '#77708c', 0, .05, 0, turret);
+  const caps = []; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, o = C(.15, .15, .5, 6, mat('#59d6c9', { emissive: '#0d4a44' }), Math.sin(a) * .62, .35, Math.cos(a) * .62, turret); caps.push(o); }
+  C(.07, .16, 1.1, 5, '#8d88a0', 0, .75, 0, machine); for (let i = 0; i < 4; i++) C(.26 - i * .04, .26 - i * .04, .07, 7, '#c07a45', 0, .5 + i * .2, 0, machine); const orb = C(.17, .17, .26, 6, mat('#bff6ff', { emissive: '#2aa6c0' }), 0, 1.4, 0, machine);
+  const lever = new T.Group(); lever.position.set(0, .1, 1.12); machine.add(lever); C(.05, .05, .7, 5, '#c9cdd8', 0, .35, 0, lever); C(.12, .12, .2, 6, '#c4283a', 0, .75, 0, lever);
+  return { scene: s, light, bulb, turret, caps, orb, lever };
 }

@@ -15,4 +15,9 @@ Et selskabsspil til nytårsaften: tv'et er scenen, og mobilerne er controllere. 
 - `js/models.js`: figurerne. `js/scenes.js`: stederne. `js/audio.js`: musik, lyde og stemmer.
 - `js/phone.js`: det, man ser på mobilen. `style.css`: farver og knapper.
 
-Spillet bruger three.js, PeerJS, qrcode-generator (MIT) og skrifttyperne Bowlby One og Chakra Petch (OFL).
+## Lyde
+Replikkerne ligger som færdige lydfiler i `sound/`. Retter du en replik i `content.js`, læser browserens egen stemme den op, indtil der er lavet en ny fil.
+
+Wilhelm-skriget: læg filen i `sound/` med navnet `wilhelm.mp3` (eller `.wav`), så bruger spillet den, når nogen falder i lavaen.
+
+Stemmerne er lavet med Kokoro (Apache 2.0). Spillet bruger three.js, PeerJS, qrcode-generator (MIT) og skrifttyperne Bowlby One og Chakra Petch (OFL).

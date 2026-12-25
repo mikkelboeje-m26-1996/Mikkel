@@ -1,4 +1,4 @@
-// All 3D figures: avatars, the two hype hosts, Zibbit and Birkir.
+// All 3D figures: avatars, the two hype hosts, Pik Pik and Birkir.
 import * as T from '../lib/three.js';
 
 // ---------- materials with a 1990s "wobble" (vertices snap to a coarse grid) ----------
@@ -206,34 +206,34 @@ function horn(c, n, r, bend) {
   for (let i = 0; i < n; i++) { const k = 1 - i / n; const s = cyl(r * (k - 1 / n + .02), r * k, r * 1.5, 5, mat(i % 2 ? c : darker(c, .75)), 0, r * .7, 0); const j = grp(0, i ? r * 1.25 : 0, 0); if (i) j.rotation.z = bend; j.add(s); p.add(j); p = j; }
   return g;
 }
-export function zibbit() {               // one huge eye, six stubby legs, coil horns
-  const o = grp(), skin = mat('#fff', { map: tex('noise', '#5a45b5', '#5a45b5', 2, 2) }), b = grp(0, .95, 0); o.add(b);
+export function pikpik() {               // one huge eye, six stubby legs, coil horns
+  const o = grp(), skin = mat('#fff', { map: tex('noise', '#ffd02e', '#ffd02e', 2, 2) }), b = grp(0, .95, 0); o.add(b);
   const bod = ball(.8, skin); bod.scale.set(1.05, .92, 1); b.add(bod);
-  const belly = ball(.6, mat('#59d6c9', { emissive: '#123f3c' }), 0, -.24, .3); b.add(belly);
+  const belly = ball(.6, mat('#8f6be0', { emissive: '#1d1040' }), 0, -.24, .3); b.add(belly);
   const eye = grp(0, .2, .56); b.add(eye);
   const pupil = ball(.17, mat('#17142a'), 0, 0, .3, 1); pupil.scale.set(.6, 1.2, .5);
   const iris = ball(.25, mat('#ff8a2a', { emissive: '#5a2500' }), 0, 0, .2); iris.scale.z = .6;
   const lid = ball(.42, skin, 0, .02, -.02); eye.add(ball(.38, mat('#fbf6e6')), iris, pupil, lid);
   const mouth = box(.34, .07, .1, mat('#2a1c55'), 0, -.32, .82); b.add(mouth);
-  for (const s of [-1, 1]) { const h = horn('#ff8a2a', 6, .2, -s * .42); h.position.set(s * .45, .6, 0); h.rotation.z = -s * .5; b.add(h); }
+  for (const s of [-1, 1]) { const h = horn('#6d43b8', 6, .2, -s * .42); h.position.set(s * .45, .6, 0); h.rotation.z = -s * .5; b.add(h); }
   const legs = []; for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1, l = limb(.17, .12, .42, skin, 5); l.position.set(s * .5, -.5, .45 - (i >> 1) * .45); legs.push(l); b.add(l); }
-  const coil = grp(0, .72, -.2); coil.add(cyl(.03, .03, .4, 4, mat('#8d88a0'), 0, .2, 0)); const bulb = ball(.13, mat('#ffe680', { emissive: '#ffb700' }), 0, .46, 0, 0); coil.add(bulb); b.add(coil);
+  const coil = grp(0, .72, -.2); coil.add(cyl(.03, .03, .4, 4, mat('#8d88a0'), 0, .2, 0)); const bulb = ball(.13, mat('#bff6ff', { emissive: '#2aa6c0' }), 0, .46, 0, 0); coil.add(bulb); b.add(coil);
   o.userData = { b, eye, iris, pupil, lid, legs, bulb, mouth, skin, height: 2.4 };
   return o;
 }
-export function animZibbit(o, t, { alert = 0, talk = 0, walk = 0 } = {}) {
+export function animPik(o, t, { alert = 0, talk = 0, walk = 0, warn = 0 } = {}) {
   const u = o.userData; u.b.position.y = .95 + Math.sin(t * 3) * .04 + (talk ? Math.abs(Math.sin(t * 9)) * .15 : 0);
   u.b.scale.set(1, 1 + Math.sin(t * 3) * .02, 1);
   const open = Math.max(alert, talk, (t % 3.4) < 3.2 ? .75 : 0); u.lid.position.z = -.02 - open * .22; u.lid.position.y = .02 + open * .2;
   u.pupil.scale.x = .6 - alert * .35; u.iris.material.emissive.set(alert > .5 ? '#c21500' : '#5a2500');
-  u.bulb.material.emissive.set(alert > .5 && t * 8 % 2 < 1 ? '#ff2a00' : '#ffb700');
+  u.bulb.material.emissive.set((alert > .5 || warn) && t * (warn ? 14 : 8) % 2 < 1 ? '#ff2a00' : '#2aa6c0');
   u.mouth.scale.y = 1 + talk * 2.5 * Math.abs(Math.sin(t * 14));
   u.legs.forEach((l, i) => l.rotation.x = Math.sin(t * 8 + i * 2) * .5 * walk);
 }
-export function birkir() {               // Zibbit evolved: far too much human face
-  const o = grp(), skin = mat('#fff', { map: tex('noise', '#ea6a4e', '#ea6a4e', 2, 2) }), dark = mat('#5a45b5'), b = grp(0, 1.5, 0); o.add(b);
+export function birkir() {               // Pik Pik evolved: far too much human face
+  const o = grp(), skin = mat('#fff', { map: tex('noise', '#ffd02e', '#ffd02e', 2, 2) }), dark = mat('#5a45b5'), b = grp(0, 1.5, 0); o.add(b);
   const belly = ball(1.15, skin, 0, -.35, 0); belly.scale.set(1.12, .95, 1); b.add(belly);
-  const patch = ball(.85, mat('#f5a88c'), 0, -.42, .42); b.add(patch, box(.07, .12, .06, mat('#a83e2b'), 0, -.55, 1.25));
+  const patch = ball(.85, mat('#ffe99a'), 0, -.42, .42); b.add(patch, box(.07, .12, .06, mat('#b07a10'), 0, -.55, 1.25));
   const head = grp(0, .75, .12); b.add(head);
   const sk = new T.Mesh(new T.SphereGeometry(.82, 9, 7), skin); sk.scale.set(1, 1.02, .9); head.add(sk);
   const flesh = mat('#f0b48f'), fc = new T.Mesh(new T.SphereGeometry(.72, 9, 7), flesh); fc.position.set(0, -.04, .2); fc.scale.set(1, 1, .85); head.add(fc);
@@ -243,7 +243,7 @@ export function birkir() {               // Zibbit evolved: far too much human f
     head.add(ball(.15, mat('#fbf6e6'), s * .28, .2, .72), ball(.07, mat('#2a6a8c'), s * .27, .19, .86, 0), box(.12, .22, .16, mat('#e39a78'), s * .72, 0, .2));
     const lid = box(.33, .13, .14, mat('#d98d6c'), s * .28, .3, .78); lids.push(lid);
     const br = box(.36, .1, .12, mat('#7a4a1e'), s * .29, .44, .74); br.rotation.z = s * .22; brows.push(br); head.add(lid, br);
-    const h = horn('#ff8a2a', 8, .26, -s * .36); h.position.set(s * .5, .6, -.1); h.rotation.z = -s * .55; head.add(h);
+    const h = horn('#6d43b8', 8, .26, -s * .36); h.position.set(s * .5, .6, -.1); h.rotation.z = -s * .55; head.add(h);
   }
   const jaw = grp(0, -.3, .5); head.add(jaw);
   const mouth = box(.74, .26, .3, mat('#5e1422'), 0, 0, .12), tT = grp(0, .09, .33), tB = grp(0, -.09, .33);
@@ -256,7 +256,7 @@ export function birkir() {               // Zibbit evolved: far too much human f
     const l = grp(s * .6, -1.05, .15); l.add(limb(.34, .3, .35, skin), box(.5, .2, .7, flesh, 0, -.38, .2)); legs.push(l); b.add(a, l);
     b.add(ball(.2, dark, s * .8, .1, -.7, 0));
   }
-  const coil = grp(0, -.5, -1.1); coil.rotation.x = -.9; coil.add(horn('#5a45b5', 7, .2, .5)); const bulb = ball(.2, mat('#ffe680', { emissive: '#ffb700' }), -.35, .8, 0, 0); coil.add(bulb); b.add(coil);
+  const coil = grp(0, -.5, -1.1); coil.rotation.x = -.9; coil.add(horn('#6d43b8', 7, .2, .5)); const bulb = ball(.2, mat('#bff6ff', { emissive: '#2aa6c0' }), -.35, .8, 0, 0); coil.add(bulb); b.add(coil);
   o.userData = { b, head, jaw, mouth, tB, arms, legs, brows, lids, height: 3.6 };
   return o;
 }
