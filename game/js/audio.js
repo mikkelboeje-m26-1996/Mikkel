@@ -124,7 +124,7 @@ export function speak(text, who, fast = 1, key = text, name = '') {
     const en = window.speechSynthesis ? speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)) : [];
     if (fast > 1 || !en.length || !awake()) return setTimeout(res, est * 1000);
     const [p, r] = PITCH[who] || PITCH.text, u = new SpeechSynthesisUtterance(text.toLowerCase());
-    u.voice = en[0]; u.lang = u.voice.lang; u.pitch = p; u.rate = r; u.onend = u.onerror = finish;
+    u.voice = en[0]; u.lang = u.voice.lang; u.pitch = p; u.rate = r; u.onend = u.onerror = () => { bus.gain.setTargetAtTime(1, ac.currentTime, .2); finish(); }; bus.gain.setTargetAtTime(.35, ac.currentTime, .05);
     speechSynthesis.cancel(); speechSynthesis.speak(u); setTimeout(finish, est * 2000 + 2500);
   });
 }

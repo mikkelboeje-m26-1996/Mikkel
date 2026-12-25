@@ -299,7 +299,9 @@ async function lava() {
     for (const m of teams) { m.y += (m.ty - m.y) * Math.min(1, dt * (m.gone ? 3.2 : 2.2)); m.m.forEach((p, i) => { const s = Math.sin(t * 1.4 + i + m.x) * .06; p.rig.position.set(p.hx + s * 2, m.y, 0); p.rig.rotation.z = Math.PI + s; p.rig.visible = m.y > -1.2; M.pose(p.obj, m.gone || m.shock ? 'flail' : 'hang', t); const L = Math.max(.01, 8.5 - m.y); p.rope.visible = !m.gone; p.rope.scale.y = L; p.rope.position.set(p.hx + s, m.y + L / 2, 0); }); }
   };
   wide(true); showAll(...wait('Hang in there', 'Literally'));
-  await cutscene(async () => { await sleep(1); S.camTo(V(0, 4, 3), V(0, 4, -7), 2); await lines(C.LAVA_SPEECH); wide(); if (cutting) return; const c = el('card slab', `<h2>The rules</h2><ol>${C.RULES.map(r => `<li>${r}</li>`).join('')}</ol>`); await sleep(20); c.remove(); });
+  await cutscene(async () => { await sleep(1); S.camTo(V(0, 4, 3), V(0, 4, -7), 2); await lines(C.LAVA_SPEECH); wide(); if (cutting) return; const c = el('card slab', `<h2>The rules</h2><ol>${C.RULES.map(r => `<li>${r}</li>`).join('')}</ol>`); await sleep(.8);
+    for (const [i, li] of [...c.querySelectorAll('li')].entries()) { if (cutting) break; li.classList.add('now'); await Promise.race([A.speak(C.RULES[i], 'text', FAST), new Promise(r => wake.add(r))]); li.classList.remove('now'); await sleep(.35); }     // same voice as the questions
+    await sleep(2.5); c.remove(); });
   ui.querySelector('.card')?.remove();
   const board = el('score'), draw = cur => board.innerHTML = teams.map(t => `<div class="slab ${t === cur ? 'turn' : ''} ${t.lives ? '' : 'out'}"><b>${esc(t.name)}</b>${t.lives ? t.lives + (t.lives > 1 ? ' lives' : ' life') + ', ' : ''}${t.coins} coins</div>`).join(''); draw();
   const panel = html => { ui.querySelector('.quiz')?.remove(); return el('quiz slab', html); };
