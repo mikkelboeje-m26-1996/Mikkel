@@ -1,0 +1,354 @@
+// The TV: lobby, story and every round. The TV decides everything; phones only send button presses.
+import * as C from './content.js';
+import * as M from './models.js';
+import * as S from './scenes.js';
+import * as A from './audio.js';
+import { hostRoom } from './net.js';
+import qrcode from '../lib/qr.js';
+
+const { V } = S, params = new URLSearchParams(location.search), FAST = +params.get('fast') || 1;
+const MIN = 4, MAX = 12, LIVES = 3, REWARD = 70, PRICE = 100;
+const ui = document.getElementById('ui'), rnd = n => Math.random() * n | 0, pick = a => a[rnd(a.length)];
+const shuffle = a => { a = [...a]; for (let i = a.length; i > 1;) { const j = rnd(i--);[a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fill = (s, n) => s.replace(/\{n\}/g, () => n);
+let players = [], phase = 'lobby', roomCode = '', netState = 'Opening the room...', inbox = null, vipId = null;
+const online = p => p.bot || p.on;
+
+function el(cls, html = '', parent = ui) { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; parent.append(d); return d; }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const clear = () => { ui.innerHTML = ''; };
+
+// ---------- talking to phones ----------
+function show(p, s, data = {}) {
+  p.ui = { t: 'ui', s, ...data };
+  if (p.bot) botReact(p, s, data); else if (p.conn?.open) p.conn.send(p.ui);
+}
+const showAll = (s, d) => players.forEach(p => show(p, s, d));
+const wait = (title, text = 'Look at the TV') => ['wait', { title, text }];
+function onMsg(c, m) {
+  if (m.t === 'hi') {
+    let p = players.find(x => x.id === m.pid);
+    if (!p) {
+      if (phase !== 'lobby' || players.length >= MAX) return c.send({ t: 'full', why: phase === 'lobby' ? 'The room is full.' : 'The game has already started. Join the next one!' });
+      p = { id: String(m.pid).slice(0, 40), name: '', look: null, face: null, ready: false }; players.push(p); p.ui = { t: 'ui', s: 'lobby' };
+    } else if (p.conn && p.conn !== c) { const o = p.conn; p.conn = null; o.pid = null; o.close(); }
+    p.conn = c; p.on = true; c.pid = p.id; c.send(p.ui); vip(); if (phase === 'lobby') lobbyDraw(); return;
+  }
+  const p = players.find(x => x.id === c.pid); if (!p) return;
+  if (m.t === 'profile' && phase === 'lobby') {
+    p.name = String(m.name || '').trim().slice(0, 12) || 'Player'; let n = p.name, i = 2; while (players.some(o => o !== p && o.name === p.name)) p.name = n.slice(0, 10) + ' ' + i++;
+    p.look = m.look; p.face = /^data:image\/jpeg;base64,/.test(m.face || '') && m.face.length < 60000 ? m.face : null; p.ready = !!m.ready;
+    if (p.ready) A.sfx.join(); lobbySpawn(p); lobbyDraw(); return;
+  }
+  if (m.t === 'skip') { if (p.id === vipId) skip(); return; }
+  if (m.t === 'start') { if (p.id === vipId) startGame(); return; }
+  inbox?.(p, m);
+}
+function onDrop(c) { const p = players.find(x => x.conn === c); if (!p) return; p.on = false; p.conn = null; p.holding = false; if (phase === 'lobby' && !p.ready) { players = players.filter(x => x !== p); lobbySpawn(p, true); } vip(); if (phase === 'lobby') lobbyDraw(); }
+function vip() { const v = players.find(p => !p.bot && p.on); vipId = v?.id; for (const p of players) if (p.conn?.open) p.conn.send({ t: 'vip', on: p === v, skip: !!canSkip, start: phase === 'lobby' && canStart() }); }
+
+// Wait for one valid answer from each player in ps. check(p, m) returns undefined to refuse.
+function collect(ps, secs, check, { first = false, clock = true } = {}) {
+  return new Promise(res => {
+    const got = new Map(); let left = secs; const t = clock ? el('timer', Math.ceil(left)) : null;
+    const end = () => { clearInterval(iv); inbox = null; t?.remove(); res(got); };
+    const iv = setInterval(() => { left--; if (t) { t.textContent = left; if (left <= 5 && left > 0) A.sfx.tick(); } if (left <= 0) end(); }, 1000 / FAST);
+    inbox = (p, m) => { if (!ps.includes(p) || got.has(p)) return; const v = check(p, m); if (v === undefined) return; got.set(p, v); if (first || got.size === ps.length) end(); };
+  });
+}
+
+// ---------- test players ----------
+function addBot() {
+  if (players.length >= MAX) return; const used = players.map(p => p.name), n = C.BOT_NAMES.find(x => !used.includes(x)) || 'Bot';
+  const p = { id: 'bot' + Math.random(), bot: true, name: n, look: M.randomLook(), ready: true, on: true }; players.push(p); lobbySpawn(p); lobbyDraw(); vip();
+}
+function botReact(p, s, d) {
+  const go = (m, a = 1, b = 3) => setTimeout(() => { if (p.ui.s === s) inbox?.(p, m); }, (a + Math.random() * b) * 1000 / FAST);
+  if (s === 'attack') go({ v: 1 }); if (s === 'choose') go({ v: rnd(d.options.length) }, 2, 3); if (s === 'write') go({ v: pick(d.bot) }, 2, 4);
+  if (s === 'lever') go({ v: 1 }, 1, 1.5); if (s === 'teamname') go({ v: pick(C.TEAM_NAMES) + (Math.random() < .5 ? '' : ' ' + (rnd(98) + 1)) }, 1, 3);
+  if (s === 'pick') { const o = d.list.filter(x => x.wants || x.bot); if (o.length) go({ v: (o.find(x => x.wants) || pick(o)).id }, 1.5, 3); }
+}
+
+// ---------- story helpers ----------
+let canSkip = false, cutting = false; const wake = new Set();
+function skip() { if (!canSkip) return; cutting = true; A.hush(); [...wake].forEach(f => f()); wake.clear(); }
+const sleep = s => cutting ? Promise.resolve() : new Promise(r => { const f = () => { clearTimeout(t); wake.delete(f); r(); }, t = setTimeout(f, s * 1000 / FAST); wake.add(f); });
+async function cutscene(fn) { cutting = false; canSkip = true; vip(); const b = el('off', '<button class="alt">Skip</button>'); b.firstChild.onclick = skip; await fn(); canSkip = cutting = false; b.remove(); vip(); }
+let talker = null, cast = {};
+async function say(who, text) {
+  if (cutting) return; ui.querySelector('.dialog')?.remove();
+  const d = el('dialog slab ' + who, `<span class="who">${C.HOSTS[who]}</span><p></p>`), p = d.lastChild; talker = who;
+  let i = 0; const iv = setInterval(() => { p.textContent = text.slice(0, i += 2); if (i % 6 === 0) A.sfx.tick(); if (i >= text.length) clearInterval(iv); }, 30);
+  await Promise.race([A.speak(text, who, FAST), new Promise(r => { wake.add(r); })]);
+  clearInterval(iv); talker = null; d.remove(); await sleep(.15);
+}
+const lines = async (list, before) => { for (const [w, t] of list) { before?.(w); await say(w, t); } };
+
+const place = (o, x, y, z, ry = 0, sc = 1) => { o.position.set(x, y, z); o.rotation.set(0, ry, 0); o.scale.setScalar(sc); S.scene().add(o); return o; };
+const fresh = p => p.obj = M.person(p.look, p.face, players.indexOf(p));
+const top = o => o.position.clone().add(V(0, (o.userData.height || 2.5) * o.scale.y, 0));
+function crowd(x0 = 4) { players.forEach((p, i) => { const s = i % 2 ? 1 : -1, k = i >> 1; place(fresh(p), s * (x0 + k % 3 * 1.25), 0, 1.2 - (k / 3 | 0) * 1.6 - k % 3 * .3, -s * .7, .8); }); }
+
+// ---------- lobby ----------
+let spawned = new Map();
+const canStart = () => players.length >= MIN && players.every(p => p.ready || !p.on);
+function lobbySpawn(p, gone) {
+  const old = spawned.get(p.id); if (old) { S.scene().remove(old.o); old.l.remove(); spawned.delete(p.id); }
+  if (!gone && p.look) { const o = fresh(p), i = players.indexOf(p), row = i / 4 | 0; place(o, (i % 4 - 1.5) * 1.55 + (row % 2) * .7, .5, 1.2 - row * 1.5, 0, .85); const l = S.label(o, p.name, { h: 2.5 }); spawned.set(p.id, { o, l, ready: p.ready }); if (p.ready) S.burst(top(o), S.CONF, 14, 3); }
+}
+function lobbyDraw() {
+  const box = ui.querySelector('.join'); if (!box) return;
+  box.querySelector('.code').textContent = roomCode || '....'; box.querySelector('.net').textContent = roomCode ? 'Scan with your phone camera, or open the address and type the code.' : netState;
+  const cv = box.querySelector('canvas'); cv.hidden = !roomCode;
+  if (roomCode && cv.dataset.c !== roomCode) {
+    cv.dataset.c = roomCode; const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('room', roomCode); if (params.get('ps')) u.searchParams.set('ps', params.get('ps'));
+    const q = qrcode(0, 'M'); q.addData(u.href); q.make(); const n = q.getModuleCount(), g = cv.getContext('2d'); cv.width = cv.height = (n + 6) * 8; g.fillStyle = '#fff'; g.fillRect(0, 0, 999, 999); g.fillStyle = '#17142a';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + 3) * 8, (y + 3) * 8, 8, 8);
+  }
+  const r = players.filter(p => p.ready).length; box.querySelector('.count').textContent = players.length < MIN ? `${players.length} of at least ${MIN} players` : `${r} of ${players.length} players ready`;
+  box.querySelector('.start').disabled = !canStart(); vip();
+}
+let startGame = () => {};
+async function lobby() {
+  phase = 'lobby'; clear(); A.play('lobby'); spawned = new Map(); players = players.filter(online);
+  const loc = S.setScene(S.plaza()); S.camTo(V(-1.9, 3.6, 9.6), V(-1.9, 2.2, 0), 3, true);
+  loc.update = (dt, t) => { loc.portal.userData.spin(t); S.fireworks(t); for (const [id, x] of spawned) M.pose(x.o, players.find(p => p.id === id)?.ready ? 'hype' : 'idle', t); };
+  const b = el('join slab', `<h2>Join on your phone</h2><canvas hidden></canvas><div class="code"></div><p class="net"></p><p class="count"></p><div class="row"><button class="start">Start game</button><button class="alt bot">Add test player</button></div>`);
+  b.querySelector('.bot').onclick = addBot; b.querySelector('.start').onclick = () => startGame();
+  players.forEach(p => { if (!p.bot) p.ready = false; lobbySpawn(p); }); lobbyDraw(); showAll('lobby');
+  await new Promise(r => { startGame = () => { if (phase === 'lobby' && canStart()) { phase = 'game'; startGame = () => {}; r(); } }; }); A.sfx.win(); players = players.filter(online); vip();
+}
+
+// ---------- story scene with the two hosts ----------
+function storyScene(withZib) {
+  clear(); const loc = S.setScene(S.plaza()); cast = { green: place(M.hostGreen(), -1.15, .5, .2, .2), purple: place(M.hostPurple(), 1.15, .5, .2, -.2) }; crowd();
+  if (withZib) cast.zibbit = place(M.zibbit(), 0, .5, -3.4, 0, 1.15);
+  loc.update = (dt, t) => {
+    loc.portal.userData.spin(t);
+    for (const k of ['green', 'purple']) if (cast[k] && !cast[k].fly) M.pose(cast[k], talker === k ? (t % 2.4 < 1 ? 'hype' : 'talk') : 'idle', t);
+    if (cast.zibbit) M.animZibbit(cast.zibbit, t, { alert: cast.alert || 0 }); if (cast.birkir) M.animBirkir(cast.birkir, t, { talk: talker === 'birkir' ? 1 : 0, roar: cast.roar || 0 });
+    players.forEach(p => M.pose(p.obj, cast.panic ? 'flail' : 'idle', t));
+  };
+  S.camTo(V(0, 3.2, 9.5), V(0, 2, 0), 2, true); return loc;
+}
+const focus = w => { const x = w === 'green' ? -1 : w === 'purple' ? 1 : 0; S.camTo(V(x * 1.6, 2.7, 6.2), V(x * .8, 1.75, 0), 5); };
+async function intro() { showAll(...wait('Hype hype!', 'The show is on the TV')); A.play('lobby'); storyScene(); await cutscene(async () => { await sleep(1); await lines(C.INTRO, focus); }); }
+
+// ---------- round 1: red light, green light ----------
+async function redLight() {
+  clear(); const n = players.length, loc = S.setScene(S.track(n)); S.camTo(V(0, 6.2, 11), V(0, .6, -6), 2, true);
+  const Z = place(M.zibbit(), 0, 0, -24.5, Math.PI, 2.5); let ang = Math.PI, want = Math.PI, alert = 0, redFor = 0, light = 'green', until = 0, now = 0, tease = 0, force = false;
+  players.forEach((p, i) => { place(fresh(p), (i - (n - 1) / 2) * 1.35, 0, 3, Math.PI, .9); Object.assign(p, { prog: 0, done: false, holding: false, stun: 0, lock: false }); S.label(p.obj, p.name, { h: 2.3 }); });
+  const ban = el('banner slab low', '<div class="big">Red light, green light</div><p>Hold the button to run. Let go when the Zibbit turns around!</p>'), set = (c, a, b) => { ban.className = 'banner slab low ' + c; ban.innerHTML = `<div class="big">${a}</div><p>${b}</p>`; };
+  showAll('run'); let live = false, over; const finished = new Promise(r => over = r);
+  inbox = (p, m) => { if (m.t === 'hold') { p.holding = !!m.on; if (!m.on) p.lock = false; } };
+  loc.update = (dt, t) => {
+    dt *= Math.min(FAST, 1.2); loc.portal.userData.spin(t); ang += (want - ang) * Math.min(1, dt * 11); Z.rotation.y = ang + (light === 'green' ? Math.sin(tease) * .5 : 0); tease = Math.max(0, tease - dt * 5);
+    alert += ((light === 'red' ? 1 : 0) - alert) * Math.min(1, dt * 10); M.animZibbit(Z, t, { alert });
+    if (live) {
+      now += dt;
+      if (now > until) {
+        if (light === 'green') { light = 'red'; want = 0; redFor = 0; until = now + 1.6 + Math.random() * 1.5; A.sfx.turn(); A.play(null); set('stop', 'FREEZE!', 'It is looking!'); }
+        else { light = 'green'; want = Math.PI; until = now + 1.7 + Math.random() * 2.8; if (Math.random() < .4) setTimeout(() => { if (light === 'green') tease = Math.PI; }, 700 / FAST); A.play('run'); set('go', 'RUN!', 'It is not looking...'); }
+      }
+      if (light === 'red') redFor += dt;
+    }
+    const watch = live && light === 'red' && redFor > .5;          // half a second to react
+    let lead = 0;
+    for (const p of players) {
+      if (p.bot && live && !p.done) { if (light === 'green') { p.holding = true; p.slip = Math.random() < .12; } else if (redFor > .2 && !p.slip) p.holding = false; }
+      p.stun = Math.max(0, p.stun - dt); const run = live && p.holding && !p.done && !p.stun && !p.lock;
+      if (run && watch) { zapHome(p); } else if (run) { p.prog = Math.min(1, p.prog + dt / 8.5 * (1 + now / 70)); if (p.prog >= 1) { p.done = true; A.sfx.coin(); S.burst(top(p.obj), S.CONF); show(p, ...wait('You made it!', 'Cheer for the slow ones')); } }
+      if (!p.fly) p.obj.position.z = 3 - p.prog * 24; if (p.done) p.obj.rotation.y += (0 - p.obj.rotation.y) * dt * 3;
+      M.pose(p.obj, p.stun > 0 ? 'fallen' : p.done ? 'win' : run ? 'run' : light === 'red' && p.prog ? 'freeze' : 'idle', run || p.stun ? t : light === 'red' && !p.done ? 0 : t); if (!p.done) lead = Math.max(lead, p.prog);
+    }
+    const back = Math.min(...players.map(p => p.done ? 1 : p.prog)); S.camTo(V(0, 6.2 + n * .22, 11 + n * .3 - back * 12), V(0, .6, -4.5 - back * 10), 2.5);
+    if (live && (force || players.every(p => p.done || !online(p)))) { live = false; over(); }
+  };
+  function zapHome(p) {
+    p.stun = 1.6; p.lock = true; p.fly = true; A.sfx.zap(); S.flash('#ffe680', .4); S.shake(.8); S.bolt(Z.position.clone().add(V(0, 5.6, 0)), top(p.obj)); S.burst(top(p.obj), ['#ffe680', '#fff'], 16); M.tint(p.obj, '#5a4a10');
+    show(p, 'run', { zap: true }); setTimeout(() => { p.fly = false; p.prog = 0; M.tint(p.obj, '#000000'); }, 900 / FAST);
+  }
+  await sleep(3.5); for (const c of ['3', '2', '1']) { set('', c, 'Get ready'); A.sfx.blip(); await sleep(.8); }
+  live = true; until = 2.6; A.play('run'); set('go', 'RUN!', 'It is not looking...');
+  const late = setTimeout(() => { canSkip = true; vip(); const f = () => { force = true; }; wake.add(f); }, 100000 / FAST);
+  await finished; clearTimeout(late); canSkip = cutting = false; wake.clear(); vip(); inbox = null; A.play(null); A.sfx.win(); set('go', 'Everybody made it!', 'The Zibbit is cornered'); light = 'red'; want = 0; await sleep(3);
+}
+async function interlude() { showAll(...wait('Hype!', 'The show is on the TV')); storyScene(); await cutscene(async () => { await sleep(.5); await lines(C.AFTER_RUN, focus); }); }
+
+// ---------- round 2: the battle. It is rigged: the players ALWAYS lose. ----------
+async function battle() {
+  clear(); A.play('battle'); const loc = S.setScene(S.arena()), Z = place(M.zibbit(), 4.2, .3, -5, -.65, 1.5), n = players.length; let alert = 0, hop = 0;
+  players.forEach((p, i) => { const cols = Math.ceil(n / 2), row = i / cols | 0, c = i % cols - (Math.min(cols, n - row * cols) - 1) / 2; place(fresh(p), -3.6 + c * 1.15 + row * .5, .28, 2 + row * 2 + c * .55, 2.45, .85); p.hp = 100; p.act = 'idle'; p.tag = S.label(p.obj, p.name, { h: 2.4 }); p.tag.insertAdjacentHTML('beforeend', '<i><b></b></i>'); });
+  loc.update = (dt, t) => { hop = Math.max(0, hop - dt * 3); Z.position.y = .3 + Math.sin(hop * Math.PI) * 1.1; M.animZibbit(Z, t, { alert }); players.forEach(p => M.pose(p.obj, p.act, t)); };
+  S.camTo(V(-9, 5.6, 11.5), V(.6, 1.6, -1), 2, true);
+  const hp = el('hp slab', '<span>ZIBBIT</span><i><b></b></i>'), bar = hp.querySelector('b'), ban = el('banner slab', '<div class="big">Beat the Zibbit!</div><p>Fire the attack on your phone</p>'); ban.style.left = '30%';
+  let zhp = 100; const setZ = v => { zhp = v; bar.style.width = v + '%'; bar.style.background = v < 25 ? '#e0452c' : v < 55 ? '#ffc52e' : '#69c24a'; }, setP = (p, v) => { p.hp = v; const b = p.tag.querySelector('b'); b.style.width = v + '%'; b.style.background = v < 30 ? '#e0452c' : '#69c24a'; };
+  const mouth = () => Z.position.clone().add(V(-.4, 1.8, .6)), plan = [[68, 72], [36, 41], [4, 12]];
+  await sleep(2);
+  for (let r = 0; r < 4; r++) {
+    ban.innerHTML = `<div class="big">${r === 2 ? 'It is getting weak!' : r === 3 ? 'ONE LAST HIT!' : 'Attack!'}</div><p>Fire the attack on your phone</p>`;
+    const deck = shuffle([...C.ATTACKS, ...C.ATTACKS]); players.forEach((p, i) => { p.atk = deck[i]; show(p, 'attack', { name: p.atk[0], desc: p.atk[1] }); });
+    await collect(players.filter(online), 14, (p, m) => m.v ? (A.sfx.blip(), show(p, ...wait('Locked in!', 'Watch the TV')), 1) : undefined);
+    showAll(...wait('Fire!')); const from = zhp, to = r < 3 ? plan[r][0] : 1;
+    for (let i = 0; i < n; i++) {
+      const p = players[i]; p.act = 'attack'; ban.innerHTML = `<div class="big">${p.atk[0]}</div><p>${esc(p.name)} attacks</p>`; const a = top(p.obj), c = S.CONF[i % 6];
+      S.effect(.35 / FAST, k => { if (k < 1) S.burst(a.clone().lerp(mouth(), k), [c], 2, 1, 0, .2, .3); }).then(() => { A.sfx.hit(); S.burst(mouth(), [c, '#fff'], 14, 4); S.shake(.25); setZ(from + (to - from) * (i + 1) / n); p.act = 'idle'; }); await sleep(Math.max(.35, 3.2 / n));
+    }
+    await sleep(.9);
+    if (r === 3) {                       // ...and here comes the unfair part
+      ban.innerHTML = '<div class="big">...wait. What is it doing?</div>'; alert = 1; A.play(null); await sleep(1.6); A.sfx.evolve(); S.shake(.6);
+      for (let h = 1; h <= 100; h += 9) { setZ(h); S.burst(mouth(), ['#59d6c9', '#ffe680'], 4, 3); await sleep(.12); } setZ(100); ban.innerHTML = '<div class="big">ZIBBIT used MEGA THUNDER!</div><p>It fully healed. That is so unfair.</p>'; await sleep(1.6);
+    } else { ban.innerHTML = '<div class="big">ZIBBIT used THUNDER!</div>'; alert = 1; await sleep(.8); }
+    hop = 1; A.sfx.zap(); S.flash('#ffe680', .5); S.shake(1.3); players.forEach(p => { S.bolt(mouth(), top(p.obj)); setP(p, r === 3 ? 0 : Math.max(5, plan[r][1] + rnd(9) - 4)); if (r === 3) p.act = 'fallen'; });
+    await sleep(1.6); if (r < 3) alert = 0;
+  }
+  ban.innerHTML = '<div class="big">Everybody fainted</div><p>The Zibbit wins</p>'; showAll(...wait('You fainted', 'That went badly')); await sleep(3);
+}
+
+// ---------- the evolution ----------
+async function evolution() {
+  clear(); const loc = storyScene(true); showAll(...wait('Uh oh', 'The show is on the TV'));
+  await cutscene(async () => {
+    await sleep(.6); await lines(C.AFTER_LOSS, focus); if (cutting) return;
+    S.camTo(V(0, 3, 5.5), V(0, 2, -3.4), 3); cast.alert = 1; cast.panic = true; A.sfx.evolve(); const Z = cast.zibbit;
+    S.effect(3 / FAST, k => { Z.rotation.y = k * k * 40; Z.scale.setScalar(1.15 + k * .7 + Math.sin(k * 90) * .12 * k); Z.userData.skin.emissive.setScalar(k); S.shake(k * .5); }); await sleep(3);
+    S.flash('#fff', .8); A.sfx.boom(); S.scene().remove(Z); cast.zibbit = null; cast.birkir = place(M.birkir(), 0, .5, -3.4, 0, 1.15); S.burst(V(0, 3, -2.5), ['#ffe680', '#ea6a4e', '#5a45b5'], 50, 8, 4, .22);
+    cast.roar = 1; A.sfx.scream(); S.shake(1); S.camTo(V(0, 3.4, 5), V(0, 3, -3), 4); await sleep(1.6); cast.roar = 0; await say('birkir', 'BIRKIR BIRKIR!!');
+    S.camTo(V(0, 3.4, 11), V(0, 3, 0), 3); await sleep(1); cast.roar = 1; A.sfx.zap(); S.flash('#ffe680', .7); S.shake(2);
+    for (const k of ['green', 'purple']) { const o = cast[k], a = o.position.clone(), s = k === 'green' ? -1 : 1; S.bolt(V(0, 4.5, -2.5), top(o)); o.fly = true; M.tint(o, '#5a4a10');
+      S.effect(2.6 / FAST, t => { const e = t * t; o.position.set(a.x + s * e * 9, a.y + t * 17, a.z - e * 45); o.rotation.z = t * 22; M.pose(o, 'flail', t * 2.6); o.scale.setScalar(1 - t * .75); }).then(() => { S.burst(o.position.clone(), ['#fff', '#ffe680'], 20, 9, 0, .5, .9); o.visible = false; A.sfx.star(); }); }
+    A.sfx.fall(); const w = el('banner slab', '<div class="big">"HYYYYYYYPE...!"</div>'); S.camTo(V(0, 3, 11), V(0, 8, -8), 1.5); await sleep(3.8); w.remove(); cast.roar = 0;
+  });
+  if (cast.zibbit) { S.scene().remove(cast.zibbit); cast.zibbit = null; } if (!cast.birkir) cast.birkir = place(M.birkir(), 0, .5, -3.4, 0, 1.15); cast.green.visible = cast.purple.visible = false; cast.roar = 0; cast.panic = true;
+  await cutscene(async () => { S.camTo(V(0, 2.6, 5), V(0, 3, -3), 3); await sleep(.6); await lines(C.BIRKIR_SPEECH); });
+}
+
+// ---------- partners and team names ----------
+let teams = [];
+async function pairUp() {
+  A.play('lava'); clear(); S.camTo(V(0, 5, 14), V(0, 3, -2), 1); cast.panic = false; teams = []; const odd = players.length % 2;
+  const card = el('card slab', `<h2>Choose your partner</h2><p>If your partner is not here, pick someone you know well.</p><p>You may NOT sit next to each other!</p>${odd ? '<p>You are an odd number, so one team gets three players.</p>' : ''}<div class="teams"></div>`), want = new Map();
+  const free = () => players.filter(p => !p.team); players.forEach(p => p.team = null);
+  const draw = () => card.querySelector('.teams').innerHTML = teams.map(t => `<div>${t.m.map(p => esc(p.name)).join(' + ')}</div>`).join('');
+  const refresh = () => { draw(); const f = free(); for (const p of f) if (f.length === 1) show(p, 'pick', { title: C.CAPTIONS.left, list: teams.map((t, i) => ({ id: 't' + i, name: t.m.map(x => x.name).join(' + '), bot: true })) }); else show(p, 'pick', { title: 'Who is your partner?', mine: want.get(p)?.id, list: f.filter(x => x !== p).map(x => ({ id: x.id, name: x.name, wants: want.get(x) === p, bot: x.bot && p.bot })) }); };
+  const make = m => { const t = { m, coins: 0, lives: LIVES, turn: 0 }; teams.push(t); m.forEach(p => { p.team = t; want.delete(p); show(p, ...wait('Team up!', 'You are with ' + m.filter(x => x !== p).map(x => x.name).join(' and '))); }); A.sfx.coin(); };
+  await new Promise(res => {
+    const end = () => { clearInterval(iv); inbox = null; tm.remove(); res(); }; let left = 90; const tm = el('timer', left);
+    const join = (p, t) => { t.m.push(p); p.team = t; t.m.forEach(x => show(x, ...wait('Team of three!', t.m.map(y => y.name).join(', ')))); A.sfx.coin(); };
+    const iv = setInterval(() => { left--; tm.textContent = left; if (left <= 0) { const f = shuffle(free()); while (f.length > 1) make([f.pop(), f.pop()]); if (f.length) join(f[0], pick(teams)); draw(); end(); } }, 1000 / FAST);
+    inbox = (p, m) => {
+      if (p.team || !m.v) return; const f = free();
+      if (f.length === 1) { const t = teams[+String(m.v).slice(1)]; if (t) join(p, t); }
+      else { const o = f.find(x => x.id === m.v); if (!o || o === p) return; want.set(p, o); if (want.get(o) === p || (o.bot && !p.bot)) make([p, o]); }
+      if (free().length) refresh(); else { draw(); end(); }
+    }; refresh();
+  });
+  await sleep(1.5); card.querySelector('h2').textContent = 'Name your team'; card.querySelectorAll('p').forEach(p => p.remove()); teams.forEach(t => t.m.forEach(p => show(p, 'teamname')));
+  const spare = shuffle(C.TEAM_NAMES);
+  await new Promise(res => {
+    let left = 45; const tm = el('timer', left), end = () => { clearInterval(iv); inbox = null; tm.remove(); res(); }, iv = setInterval(() => { tm.textContent = --left; if (left <= 0) end(); }, 1000 / FAST);
+    const d = () => card.querySelector('.teams').innerHTML = teams.map(t => `<div>${t.name ? '<b style="color:var(--amber)">' + esc(t.name) + '</b><br>' : ''}${t.m.map(p => esc(p.name)).join(' + ')}</div>`).join(''); d();
+    inbox = (p, m) => { const v = String(m.v || '').trim().slice(0, 20); if (p.team.name || !v) return; p.team.name = teams.some(t => t.name === v) ? v.slice(0, 17) + ' II' : v; A.sfx.blip(); p.team.m.forEach(x => show(x, ...wait(p.team.name, 'Strong name'))); d(); if (teams.every(t => t.name)) end(); };
+  });
+  teams.forEach(t => t.name ||= spare.pop()); await sleep(2);
+}
+
+// ---------- round 3: over the lava ----------
+const hangY = l => [-1.5, 4.5, 5.9, 7.3][l], alive = () => teams.filter(t => t.lives > 0);
+async function lava() {
+  clear(); const out = []; let x = 0; for (const t of teams) { t.w = t.m.length * 1.25; t.x = x + t.w / 2; x += t.w + 1.1; } const W = x - 1.1; teams.forEach(t => t.x -= W / 2);
+  const loc = S.setScene(S.cavern(W)), B = place(M.birkir(), 0, 1.4, -7, 0, 1.25); let roar = 0, jump = 0; const wire = M.mat('#b9b4c8');
+  const dist = () => Math.max(13.2, (W / 2 + 1.6) / (.414 * S.cam.aspect)), wide = (cut) => S.camTo(V(0, 5.6, dist()), V(0, 4.7, 0), 2, cut), near = t => S.camTo(V(t.x * .6, 5.2, dist() * .82), V(t.x * .55, 5, 0), 2);
+  const { Mesh, CylinderGeometry, Group } = await import('../lib/three.js');
+  for (const t of teams) {
+    t.y = t.ty = hangY(3); t.gone = false;
+    t.m.forEach((p, i) => { const g = p.rig = new Group(); fresh(p); p.obj.scale.setScalar(.8); g.add(p.obj); g.rotation.z = Math.PI; p.hx = t.x + (i - (t.m.length - 1) / 2) * 1.25; S.scene().add(g); p.rope = new Mesh(new CylinderGeometry(.04, .04, 1, 4), wire); const loop = new Mesh(new CylinderGeometry(.34, .34, .14, 7), wire); loop.position.y = .32; g.add(loop); S.scene().add(p.rope); S.label(g, p.name, { h: .75 }); });
+  }
+  loc.update = (dt, t) => {
+    loc.lava(t); jump = Math.max(0, jump - dt * .75 * FAST);
+    if (jump > .12) { const d = V(0, 0, -1).applyQuaternion(S.cam.quaternion), q = S.cam.position.clone().addScaledVector(d, 3.4); q.y -= 2.95; B.position.lerp(q, Math.min(1, dt * 22)); B.scale.setScalar(1.05); } else { B.position.lerp(V(0, 1.4, -7), Math.min(1, dt * 9)); B.scale.setScalar(1.25); }
+    M.animBirkir(B, t, { talk: talker === 'birkir' ? 1 : 0, roar: Math.max(roar, jump > .12 ? 1 : 0) });
+    for (const m of teams) { m.y += (m.ty - m.y) * Math.min(1, dt * (m.gone ? 3.2 : 2.2)); m.m.forEach((p, i) => { const s = Math.sin(t * 1.4 + i + m.x) * .06; p.rig.position.set(p.hx + s * 2, m.y, 0); p.rig.rotation.z = Math.PI + s; p.rig.visible = m.y > -1.2; M.pose(p.obj, m.gone || m.shock ? 'flail' : 'hang', t); const L = Math.max(.01, 8.5 - m.y); p.rope.visible = !m.gone; p.rope.scale.y = L; p.rope.position.set(p.hx + s, m.y + L / 2, 0); }); }
+  };
+  wide(true); showAll(...wait('Hang in there', 'Literally'));
+  await cutscene(async () => { await sleep(1); S.camTo(V(0, 4, 3), V(0, 4, -7), 2); await lines(C.LAVA_SPEECH); wide(); if (cutting) return; const c = el('card slab', `<h2>The rules</h2><ol>${C.RULES.map(r => `<li>${r}</li>`).join('')}</ol>`); await sleep(20); c.remove(); });
+  ui.querySelector('.card')?.remove();
+  const board = el('score'), draw = cur => board.innerHTML = teams.map(t => `<div class="slab ${t === cur ? 'turn' : ''} ${t.lives ? '' : 'out'}"><b>${esc(t.name)}</b>${t.lives ? t.lives + (t.lives > 1 ? ' lives' : ' life') + ', ' : ''}${t.coins} coins</div>`).join(''); draw();
+  const panel = html => { ui.querySelector('.quiz')?.remove(); return el('quiz slab', html); };
+  async function lose(t, why) {
+    t.lives--; jump = 1; A.sfx.scream(); S.flash('#c4283a', .5); S.shake(2); t.shock = true; const b = panel(`<h2>BIRKIR BIRKIR!!</h2><p>${why}</p>`); t.m.forEach(p => show(p, ...wait('BIRKIR BIRKIR!', t.lives ? 'You lost a life' : 'You are out'))); A.speak('Birkir birkir!', 'birkir', FAST); await sleep(1.6);
+    near(t); draw(t); if (t.lives) { t.ty = hangY(t.lives); await sleep(2); } else { b.innerHTML = `<h2>${esc(t.name)} is going down!</h2>`; await sleep(.6); t.gone = true; t.ty = -4; A.sfx.fall(); await sleep(.9); A.sfx.splash(); S.burst(V(t.x, .4, 0), ['#ff8a2a', '#ffd23e', '#e8501c'], 60, 9, 12, .25, 1.4); S.shake(.8); out.unshift(t); t.m.forEach(p => show(p, ...wait('You are lava now', 'Enjoy the rest of the show'))); await sleep(2); }
+    t.shock = false; b.remove(); wide();
+  }
+  async function roulette(a, t) {            // a paid, t goes first
+    A.play(null); const live = rnd(6), box = panel(`<div class="sub">${esc(a.name)} against ${esc(t.name)}</div><h2>Thunder Roulette</h2><p>Six fuses. One is live. Take turns pulling the lever.</p><div class="fuses">${'<i></i>'.repeat(6)}</div>`), f = box.querySelectorAll('i'), h = box.querySelector('h2'); teams.forEach(x => x.m.forEach(p => x.lives && show(p, ...wait('Thunder Roulette')))); await sleep(2.5);
+    for (let i = 0; i < 6; i++) {
+      const cur = i % 2 ? a : t; near(cur); draw(cur); f[i].className = 'now'; h.textContent = `${cur.name}, pull the lever!`; cur.m.forEach(p => show(p, 'lever', { left: 6 - i }));
+      await collect(cur.m, 15, (p, m) => m.v ? 1 : undefined, { first: true }); cur.m.forEach(p => show(p, ...wait('...'))); h.textContent = '...'; A.sfx.heart(); await sleep(1); A.sfx.heart(); await sleep(1);
+      if (i === live) { f[i].className = 'dead'; A.sfx.zap(); S.flash('#ffe680', .5); cur.m.forEach(p => S.bolt(V(p.hx, 9, 0), p.rig.position.clone().add(V(0, -.5, 0)))); cur.shock = true; await sleep(1); await lose(cur, `${esc(cur.name)} got the live fuse`); return; }
+      f[i].className = 'used'; A.sfx.click(); h.textContent = 'Click. Nothing.'; await sleep(1.4);
+    }
+  }
+  let deck = shuffle(C.QUESTIONS), ti = rnd(teams.length); const norm = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '').replace(/^(the|a|an)(?=.{3})/, ''), use = m => { const o = m.filter(online); return o.length ? o : m; };
+  while (alive().length > 1) {
+    A.play('lava'); let T; do T = teams[ti++ % teams.length]; while (!T.lives); const rich = alive().filter(t => t !== T), Q = pick(rich); wide();
+    const mem = use(T.m), subj = mem[T.turn++ % mem.length], rest = T.m.filter(p => p !== subj), guess = pick(use(rest)), liar = pick(use(Q.m));
+    if (!deck.length) deck = shuffle(C.QUESTIONS); const q = deck.pop(), title = fill(q[0], subj.name); draw(T);
+    alive().forEach(t => t.m.forEach(p => show(p, ...wait(t === T ? 'Your turn!' : 'Relax for a moment'))));
+    if (Q.coins >= PRICE) {
+      panel(`<h2>${esc(Q.name)} is rich enough to be dangerous</h2><p>Will they spend ${PRICE} coins on Thunder Roulette against ${esc(T.name)}?</p>`); Q.m.forEach(p => show(p, 'choose', { title: `Spend ${PRICE} coins on Thunder Roulette against ${T.name}?`, options: ['Yes. Pull the lever!', 'No, save the coins'] }));
+      const r = await collect(Q.m, 20, (p, m) => m.v === 0 || m.v === 1 ? m.v : undefined, { first: true }); Q.m.forEach(p => show(p, ...wait('Got it')));
+      if ([...r.values()][0] === 0) { Q.coins -= PRICE; draw(T); await roulette(Q, T); if (alive().length < 2) break; if (!T.lives || !Q.lives) continue; A.play('lava'); draw(T); }
+    }
+    near(T); const box = panel(`<div class="sub">A question for ${esc(T.name)}</div><h2>${esc(title)}</h2><p>${esc(subj.name)} writes the truth. ${esc(liar.name)} from ${esc(Q.name)} writes a lie. ${esc(guess.name)} will have to choose.</p>`); A.sfx.blip(); A.speak(title, 'text', FAST);
+    alive().forEach(t => t.m.forEach(p => p !== subj && p !== liar && show(p, ...wait(p === guess ? 'Get ready to choose' : 'Watch the TV', title))));
+    const askTruth = { kind: 'Tell the TRUTH', q: q[1], bot: q[2] }, askLie = { kind: `LIE. Fool ${guess.name}!`, q: title, bot: q[2] }; show(subj, 'write', askTruth); show(liar, 'write', askLie); let truth, lie;
+    await collect([subj, liar], 75, (p, m) => {
+      const v = String(m.v || '').trim().slice(0, 40); if (!v || !norm(v) && !/\S/.test(v)) return;
+      const other = p === subj ? lie : truth, same = other && (norm(v) === norm(other) && (norm(v) || v === other));
+      if (p === liar && same) { show(liar, 'write', { ...askLie, note: 'Too close to the truth! Write something else.' }); return; }
+      if (p === subj) { truth = v; if (same) { lie = undefined; } show(p, ...wait('Truth locked', 'Keep a straight face')); if (same) { lie = pick(q[2].filter(x => norm(x) !== norm(v))); } } else { lie = v; show(p, ...wait('Lie locked', 'Keep a straight face')); }
+      return v;
+    });
+    [subj, liar].forEach(p => show(p, ...wait('Eyes up')));
+    if (!truth) { await lose(T, `${esc(subj.name)} never answered`); continue; }
+    lie ||= pick(q[2].filter(x => norm(x) !== norm(truth))); const opt = Math.random() < .5 ? [truth, lie] : [lie, truth], up = opt.map(s => s.toUpperCase());
+    box.querySelector('p').textContent = `${guess.name}, which one is true?`; const ans = el('ans', up.map(o => `<div>${esc(o)}</div>`).join(''), box); A.sfx.blip(); show(guess, 'choose', { title, options: up });
+    const g = await collect([guess], 40, (p, m) => m.v === 0 || m.v === 1 ? m.v : undefined), v = g.get(guess); show(guess, ...wait('Locked in', 'No way back now'));
+    if (v !== undefined) ans.children[v].style.outline = '.25em solid var(--amber)'; A.sfx.heart(); await sleep(1.1); A.sfx.heart(); await sleep(1.1);
+    opt.forEach((o, i) => ans.children[i].className = o === truth ? 'right' : 'wrong'); await sleep(1.2);
+    if (v !== undefined && opt[v] === truth) { T.coins += REWARD; A.sfx.coin(); S.burst(V(T.x, T.y - 1, .5), ['#ffc52e', '#ffe49a'], 30, 5); draw(T); box.querySelector('p').textContent = `Correct! ${REWARD} coins for ${T.name}`; await sleep(1); await say('birkir', fill(pick(C.RIGHT), guess.name)); }
+    else await lose(T, v === undefined ? `${esc(guess.name)} was too slow` : `The truth was: ${esc(truth)}`);
+    ui.querySelector('.quiz')?.remove();
+  }
+  ui.querySelector('.quiz')?.remove(); return [...alive(), ...out];
+}
+
+// ---------- podium ----------
+async function ending(rank) {
+  clear(); A.play('win'); const loc = S.setScene(S.podium()); cast = { green: place(M.hostGreen(), -6.2, 0, 1.6, .5), purple: place(M.hostPurple(), 6.2, 0, 1.6, -.5) }; let party = 0;
+  rank.forEach((t, r) => t.m.forEach((p, i) => { const c = i - (t.m.length - 1) / 2; fresh(p); if (r < 3) { place(p.obj, loc.X[r] + c * .95, loc.H[r], .1, 0, .85); } else place(p.obj, (r % 2 ? -1 : 1) * (4.6 + (r - 3) * .5) + c * .8, 0, -2.6, 0, .8); }));
+  rank.slice(0, 3).forEach((t, r) => S.label(t.m[0].obj, `${r + 1}. ${t.name}`, { h: 3, cls: 'team' }));
+  loc.update = (dt, t) => { S.fireworks(t, 12, 7, -14); if (t - party > .5 || t < party) { party = t; S.burst(V((Math.random() - .5) * 9, 8, 0), S.CONF, 12, 2, 2.4, .12, 2.6); } for (const k of ['green', 'purple']) M.pose(cast[k], cast.sick === k ? 'sneeze' : talker === k ? 'talk' : 'clap', t); rank.forEach((x, r) => x.m.forEach(p => M.pose(p.obj, r === 0 ? 'win' : r < 3 ? 'clap' : 'idle', t))); };
+  S.camTo(V(0, 2.4, 6), V(0, 2.8, 0), 1.2, true); S.camTo(V(0, 3.4, 12.5), V(0, 2.4, 0), 1); A.sfx.win(); el('podium', '<div class="title">Happy New Year!</div>');
+  rank.forEach((t, r) => t.m.forEach(p => show(p, ...wait(r ? `You came in as number ${r + 1}` : 'YOU WIN!', 'Happy New Year!'))));
+  await sleep(3); await cutscene(async () => { cast.sick = 'purple'; A.sfx.sneeze(); await sleep(2); cast.sick = null; await lines(C.ENDING.map(([w, t]) => [w, t.replace('{w}', () => rank[0].name)])); });
+  A.sfx.boom(); const b = document.createElement('button'); b.textContent = 'Play again'; ui.querySelector('.podium').append(b); window.__rank = rank.map(t => t.name); await new Promise(r => b.onclick = r);
+}
+
+export async function startTV() {
+  S.init(); let last = performance.now(); const loop = n => { requestAnimationFrame(loop); const dt = Math.min(.1, (n - last) / 1000); last = n; S.frame(dt); }; requestAnimationFrame(loop);
+  const loc = S.setScene(S.plaza()), a = place(M.hostGreen(), -5.9, 0, .6, .5, 1.25), b = place(M.hostPurple(), 5.9, 0, .6, -.5, 1.25); loc.update = (dt, t) => { loc.portal.userData.spin(t); M.pose(a, 'hype', t); M.pose(b, 'talk', t); S.fireworks(t); }; S.camTo(V(0, 2.6, 10.5), V(0, 2.6, 0), 2, true);
+  const p = el('power', `<div class="title"><span>Hype hype!</span>New Year's Game</div><button>Open the room</button><p>Put this screen on your TV and turn the sound up. 4 to 12 players, one phone each.</p><form><label for="code">On a phone? Type the room code</label> <input id="code" name="room" maxlength="4" autocomplete="off"> <button class="alt">Join</button></form>`);
+  if (!params.get('auto')) await new Promise(r => p.querySelector('button').onclick = r); A.unlock(); if (!params.get('auto')) document.documentElement.requestFullscreen?.().catch(() => {});
+  navigator.wakeLock?.request('screen').catch(() => {}); addEventListener('keydown', e => { if (e.key === 's' || e.key === 'Escape') skip(); });
+  if (window.PREVIEW) netState = 'This is a preview, so phones cannot join here. Add test players and watch a game.'; else hostRoom({ onReady: c => { roomCode = c; window.__room = c; if (phase === 'lobby') lobbyDraw(); }, onError: () => { netState = 'No connection, so phones cannot join yet. Trying again... You can still watch a game with test players.'; if (phase === 'lobby') lobbyDraw(); }, onMsg, onDrop });
+  addEventListener('beforeunload', e => { if (phase === 'game' && players.some(p => !p.bot)) e.preventDefault(); });
+  window.__g = { get players() { return players; }, get teams() { return teams; }, addBot, skip, start: () => startGame() };
+  const only = params.get('from'); let n = 0;
+  while (true) {
+    await lobby(); const st = ['intro', 'run', 'battle', 'evolve', 'lava'].indexOf(only); const go = (i, f) => n || st <= i ? f() : null; if (st > 2 && !n) storyScene();
+    await go(0, intro); await go(1, async () => { await redLight(); await interlude(); }); await go(2, battle); await go(3, evolution); await pairUp(); await ending(await lava()); n++;
+  }
+}
