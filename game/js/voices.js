@@ -64,13 +64,22 @@ export const CLIPS = {
  "birkir|Nothing? Try again.": "v_61.mp3",
  "birkir|Not yet. Birkir birkir...": "v_62.mp3",
  "birkir|I can hear your heart from here.": "v_63.mp3",
- "birkir|BIRKIR BIRKIR! Crispy, ": "v_64.mp3",
- "birkir|Hahaha! Medium rare, ": "v_65.mp3",
- "birkir|BIRKIR BIRKIR!!": "v_66.mp3",
- "pikpik|Pik pik?": "v_67.mp3",
- "pikpik|Pik!": "v_68.mp3",
- "pikpik|PIK PIK!!": "v_69.mp3",
- "pikpik|Pik... pik...": "v_70.mp3"
+ "birkir|You are sweating on my table, ": "v_64.mp3",
+ "birkir|Lucky fingers, ": "v_65.mp3",
+ "birkir|. For now.": "v_66.mp3",
+ "birkir|Boo! Haha! You jumped, ": "v_67.mp3",
+ "birkir|One fuse closer, ": "v_68.mp3",
+ "birkir|. Tick tock.": "v_69.mp3",
+ "birkir|Still alive, ": "v_70.mp3",
+ "birkir|? How annoying.": "v_71.mp3",
+ "birkir|Pull it like you mean it next time, ": "v_72.mp3",
+ "birkir|BIRKIR BIRKIR! Crispy, ": "v_73.mp3",
+ "birkir|Hahaha! Medium rare, ": "v_74.mp3",
+ "birkir|BIRKIR BIRKIR!!": "v_75.mp3",
+ "pikpik|Pik pik?": "v_76.mp3",
+ "pikpik|Pik!": "v_77.mp3",
+ "pikpik|PIK PIK!!": "v_78.mp3",
+ "pikpik|Pik... pik...": "v_79.mp3"
 };
 // Names recorded in Birkir's voice (sound/names)
 export const NAMES = "mikkel birkir niels albert anna emma ida freja sofie sofia laura clara karla josefine mathilde maja alma ella olivia nora agnes ellen victoria viktoria caroline karoline cecilie julie signe line louise camilla maria mette marie katrine kathrine trine stine sara sarah amalie nanna astrid liva laerke emilie emily isabella johanne rikke pernille christina kristina lea anne amanda andrea simone sidsel selma rosa silje mie michelle nadia natasja tanja tina pia hanne lone lene susanne charlotte helle birgitte kirsten inge bente karen gitte dorte ditte dea filippa smilla tilde asta vigga merle luna eva helene helena malene maiken majken mia nina sille thea vera frida frederikke benedikte bettina heidi janni jeanette lisa lise lotte sanne sandra sabrina rebecca rebekka zoe kiki william noah oscar oskar lucas lukas victor viktor malthe emil alfred carl karl valdemar august magnus frederik christian kristian mathias matias mads rasmus simon sebastian tobias jonas jacob jakob kasper casper jesper morten martin thomas soeren peter lars anders andreas henrik michael mikael daniel david alexander aleksander benjamin nikolaj nicolai nicolaj philip filip anton elias oliver marcus markus mark marius johan johannes jens jeppe joachim joakim jon john kim kenneth kevin klaus claus kristoffer christoffer christopher lasse laurits lauge troels steffen stefan patrick patrik ole per poul palle bo bjoern asger aksel axel arthur adam ali ahmed mohammed omar yusuf hassan bjarke brian dennis dan emanuel erik esben felix finn flemming frank gustav hans hjalte holger hugo ib jan jannik joergen julius kaj kaare knud leo liam loke louis max nico nicklas niklas otto philippe rene robert robin rune samuel silas sigurd storm sune sven svend theis theo theodor tim tom torben tore tristan troy ulrik uffe viggo villads vincent walther pixel turbo disco nugget bongo zorro mango rocket player".split(' ');

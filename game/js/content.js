@@ -66,7 +66,8 @@ export const WRONG = [
 ];
 export const LATE = ['Tick tock, {n}! Too slow! Birkir birkir!', 'Did you fall asleep, {n}? The lava did not!'];
 export const DEN = ['Welcome to my back room. Birkir birkir. Nobody leaves without a shock.', 'Oh, I love this game! Six fuses. One of them is very, very angry.'];
-export const DEN_SAFE = ['Click! How boring.', 'Nothing? Try again.', 'Not yet. Birkir birkir...', 'I can hear your heart from here.'];
+export const DEN_SAFE = ['Click! How boring.', 'Nothing? Try again.', 'Not yet. Birkir birkir...', 'I can hear your heart from here.',
+  'You are sweating on my table, {n}.', 'Lucky fingers, {n}. For now.', 'Boo! Haha! You jumped, {n}!', 'One fuse closer, {n}. Tick tock.', 'Still alive, {n}? How annoying.', 'Pull it like you mean it next time, {n}!'];
 export const DEN_ZAP = ['BIRKIR BIRKIR! Crispy, {n}!', 'Hahaha! Medium rare, {n}!'];
 export const ENDING = [
   ['purple', 'Ah... ah... ACHOO! Space is FREEZING. Hype...'],
