@@ -115,11 +115,12 @@ export function cavern(width) {
   return { scene: s, isle, lava(t) { lt.offset.set(t * .015, Math.sin(t * .3) * .03); const a = l.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.setZ(i, Math.sin(t * 1.6 + a.getX(i) * .7 + a.getY(i)) * .14); a.needsUpdate = true;
     bub.forEach((o, i) => { const k = (t * .55 + o.userData.p) % 1, c = Math.floor(t * .55 + o.userData.p) + i * 7; o.position.set(Math.sin(c * 12.9) * (width / 2 + 2), -.2 + k * .45, Math.cos(c * 7.3) * 3.5 + .8); o.scale.setScalar(k < .9 ? k * 1.1 : 0); }); } };
 }
-export function podium() {
+export function podium(teams) {
   const s = base('#141034', '#7c3a78', '#54306a'); stars(s); mountains(s, '#33245c'); floor(s, '#4d4569', '#3c3558');
   const H = [1.9, 1.2, .7], X = [0, -3.2, 3.2], C = ['#ffc52e', '#c9cdd8', '#c07a45'];
   H.forEach((h, i) => { const o = new T.Mesh(new T.BoxGeometry(3, h, 2.2), mat('#fff', { map: tex('noise', C[i], C[i], 2, 1) })); o.position.set(X[i], h / 2, 0); s.add(o); });
-  return { scene: s, H, X };
+  const back = 2.7; for (const x of teams > 4 ? [-5.4, 6.6] : teams > 3 ? [-5.4] : []) { const w = x < 0 ? 6.4 : 4; const o = new T.Mesh(new T.BoxGeometry(w, back, 1.8), mat('#fff', { map: tex('plank', '#5d5484', '#3c3558', 3, 1) })); o.position.set(x, back / 2, -4.6); s.add(o); }
+  return { scene: s, H, X, back };
 }
 
 // Birkir's back room, where Thunder Roulette is played

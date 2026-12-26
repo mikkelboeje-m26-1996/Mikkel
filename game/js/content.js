@@ -28,12 +28,19 @@ export const BIRKIR_SPEECH = [
   ['birkir', 'I will ERASE this dimension, and bring every last one of my monsters here! Haha! BIRKIR BIRKIR!'],
 ];
 export const LAVA_SPEECH = [['birkir', 'Haha! Birkir birkir! So... you think you KNOW each other?']];
+// When only one team is left. The last line is shouted while the portal swallows him.
+export const FINALE = [
+  ['birkir', 'Haha! Next question! It is... uh... wait.'],
+  ['birkir', 'Oh dang. I have no more questions. I was NOT prepared for this scenario.'],
+  ['birkir', 'Why is it suddenly so windy in here?'],
+  ['birkir', 'Oh nooooo! BIRKIR BIRKIR!'],
+];
 export const RULES = [
   'Your team gets a question about one of you. That player secretly types the TRUTH.',
   'A player from another team secretly types a LIE.',
   'The teammate must pick the truth. Right: 70 coins. Wrong: you lose a life and sink towards the lava.',
   'With 100 coins, the team writing the lie can buy a round of THUNDER ROULETTE against you.',
-  'Three lives. Last team hanging wins.',
+  'Two lives. Last team hanging wins.',
 ];
 // Birkir Birkir's comments. {n} = the player's name. Keep {n} in every line: he says the name out loud.
 export const RIGHT = [

@@ -7,7 +7,7 @@ import { hostRoom } from './net.js';
 import qrcode from '../lib/qr.js';
 
 const { V } = S, params = new URLSearchParams(location.search), FAST = +params.get('fast') || 1;
-const MIN = 4, MAX = 12, LIVES = 3, REWARD = 70, PRICE = 100;
+const MIN = 4, MAX = 12, LIVES = 2, REWARD = 70, PRICE = 100;
 const ui = document.getElementById('ui'), rnd = n => Math.random() * n | 0, pick = a => a[rnd(a.length)];
 const shuffle = a => { a = [...a]; for (let i = a.length; i > 1;) { const j = rnd(i--);[a[i], a[j]] = [a[j], a[i]]; } return a; };
 const fill = (s, n) => s.replace(/\{n\}/g, () => n);
@@ -294,10 +294,10 @@ async function pairUp() {
 }
 
 // ---------- round 3: over the lava ----------
-const hangY = l => [-1.5, 4.5, 5.9, 7.3][l], alive = () => teams.filter(t => t.lives > 0);
+const hangY = l => [-1.5, 4.7, 7.3][l], alive = () => teams.filter(t => t.lives > 0);
 async function lava() {
   clear(); const out = []; let x = 0; for (const t of teams) { t.w = t.m.length * 1.25; t.x = x + t.w / 2; x += t.w + 1.1; } const W = x - 1.1; teams.forEach(t => t.x -= W / 2);
-  const loc = S.setScene(S.cavern(W)), B = place(M.birkir(), 0, 1.4, -7, 0, 1.25); let roar = 0, jump = 0; const wire = M.mat('#b9b4c8');
+  const loc = S.setScene(S.cavern(W)), B = place(M.birkir(), 0, 1.4, -7, 0, 1.25); let roar = 0, jump = 0, taken = false, stageX = null; const wire = M.mat('#b9b4c8');
   const dist = () => Math.max(13.2, (W / 2 + 1.6) / (.414 * S.cam.aspect)), wide = (cut) => S.camTo(V(0, 5.8, dist()), V(0, 5.5, 0), 2, cut), near = (t, panel = .23) => { const d = panel > .3 ? 12.3 : 9.4, H = .828 * d, c = t.ty + .4 + .18 * H - (.5 - panel) * H; S.camTo(V(t.x, Math.max(3.4, c * .9), d), V(t.x, c, 0), 2.5); }      // leaves room for the arrow between the question box and the pair
  ;
   const { Mesh, CylinderGeometry, Group } = await import('../lib/three.js');
@@ -309,9 +309,9 @@ async function lava() {
   const spot = new Group(); S.scene().add(spot); spot.visible = false; let active = null; S.label(spot, '', { h: 0, cls: 'arrow' }).innerHTML = '<svg viewBox="0 0 60 64"><path d="M20 4h20v28h16L30 60 4 32h16z"/></svg>';
   const setActive = t => { active = t; spot.visible = !!t; teams.forEach(m => m.m.forEach(p => { p.nameTag.classList.toggle('team', m === t); for (const q of p.obj.userData.mats) { q.userData.c ||= q.color.clone(); q.color.copy(q.userData.c).multiplyScalar(!t || m === t ? 1 : .32); } })); };
   loc.update = (dt, t) => {
-    loc.lava(t); const side = active ? active.x + (active.x > 0 ? -5.4 : 5.4) : 0; loc.isle.position.x += (side - loc.isle.position.x) * Math.min(1, dt * 2.5);     // Birkir's rock glides aside, so he never hides the pair
+    loc.lava(t); const side = stageX !== null ? stageX : active ? active.x + (active.x > 0 ? -5.4 : 5.4) : 0; loc.isle.position.x += (side - loc.isle.position.x) * Math.min(1, dt * 2.5);     // Birkir's rock glides aside, so he never hides the pair
     if (active) spot.position.set(active.x, active.y + .42, 0); jump = Math.max(0, jump - dt * .75 * FAST);
-    if (jump > .12) { const d = V(0, 0, -1).applyQuaternion(S.cam.quaternion), q = S.cam.position.clone().addScaledVector(d, 3.4); q.y -= 2.95; B.position.lerp(q, Math.min(1, dt * 22)); B.scale.setScalar(1.05); } else { B.position.lerp(V(loc.isle.position.x, 1.4, -7), Math.min(1, dt * 9)); B.scale.setScalar(1.25); }
+    if (taken) { /* the portal has him */ } else if (jump > .12) { const d = V(0, 0, -1).applyQuaternion(S.cam.quaternion), q = S.cam.position.clone().addScaledVector(d, 3.4); q.y -= 2.95; B.position.lerp(q, Math.min(1, dt * 22)); B.scale.setScalar(1.05); } else { B.position.lerp(V(loc.isle.position.x, 1.4, -7), Math.min(1, dt * 9)); B.scale.setScalar(1.25); }
     M.animBirkir(B, t, { talk: talker === 'birkir' ? 1 : 0, roar: Math.max(roar, jump > .12 ? 1 : 0) });
     for (const m of teams) { m.y += (m.ty - m.y) * Math.min(1, dt * (m.gone ? 3.2 : 2.2)); m.m.forEach((p, i) => { const s = Math.sin(t * 1.4 + i + m.x) * .06; p.rig.position.set(p.hx + s * 2, m.y, 0); p.rig.rotation.z = Math.PI + s; p.rig.visible = m.y > -1.2; M.pose(p.obj, m.gone || m.shock ? 'flail' : 'hang', t); const L = Math.max(.01, 8.5 - m.y); p.rope.visible = !m.gone; p.rope.scale.y = L; p.rope.position.set(p.hx + s, m.y + L / 2, 0); }); }
   };
@@ -349,7 +349,8 @@ async function lava() {
     A.play(null); await sleep(.4); box.remove(); S.flash('#000', 1); S.popScene(); board.hidden = false; wide(true); await sleep(.5); await lose(dead, `${esc(dead.name)} got the live fuse`);
   }
   const bags = new Map();                    // every comment is used once before any repeats
-  const comment = (list, p) => { if (!bags.get(list)?.length) bags.set(list, shuffle(list)); const c = bags.get(list).pop(); return say('birkir', fill(c, p?.name || ''), c, c.includes('{n}') ? p?.name : ''); };
+  const comment = async (list, p) => { if (alive().length < 2) return;     // the last word belongs to the finale
+    if (!bags.get(list)?.length) bags.set(list, shuffle(list)); const c = bags.get(list).pop(); return say('birkir', fill(c, p?.name || ''), c, c.includes('{n}') ? p?.name : ''); };
   let deck = shuffle(C.QUESTIONS), ti = rnd(teams.length); const norm = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '').replace(/^(the|a|an)(?=.{3})/, ''), use = m => { const o = m.filter(online); return o.length ? o : m; };
   while (alive().length > 1) {
     A.play('lava'); setActive(null); let T; do T = teams[ti++ % teams.length]; while (!T.lives); const rich = alive().filter(t => t !== T), Q = pick(rich); wide();
@@ -382,16 +383,44 @@ async function lava() {
     else await lose(T, v === undefined ? `${esc(guess.name)} was too slow` : `The truth was: ${esc(truth)}`), await comment(v === undefined ? C.LATE : C.WRONG, guess);
     ui.querySelector('.quiz')?.remove();
   }
-  setActive(null); ui.querySelector('.quiz')?.remove(); return [...alive(), ...out];
+  setActive(null); ui.querySelector('.quiz')?.remove(); board.hidden = true; await finale(alive()[0]); return [...alive(), ...out];
+
+  // One team left: Birkir runs out of questions, and the portal takes him back
+  async function finale(w) {
+    w.m.forEach(p => show(p, ...wait('You survived!', 'But look at the TV...'))); A.play(null); const x = stageX = w.x + (w.x > 0 ? -7 : 7), P = S.portal(3); P.position.set(x, 4.9, -11.2); P.visible = false; S.scene().add(P);
+    const was = loc.update; loc.update = (dt, t) => { was(dt, t); P.userData.spin(t); };
+    await cutscene(async () => {
+      S.camTo(V(x, 4.4, 3.4), V(x, 4, -7), 2.2); await sleep(1.4); await say(...C.FINALE[0]); await sleep(.9); await say(...C.FINALE[1]); await sleep(.4); if (cutting) return;
+      A.sfx.rip(); P.visible = true; P.scale.set(.03, .03, 1); S.camTo(V(x, 4.8, 5), V(x, 4.6, -8), 2.5); S.shake(.4);
+      await S.effect(1 / FAST, k => { P.scale.set(.03 + Math.sin(k * 60) * .02, k, 1); S.shake(.2 + k * .4); }); S.flash('#fff', .6); A.sfx.boom(); S.effect(.7 / FAST, k => P.scale.set(1 + Math.sin(k * 9) * .2 * (1 - k) - (1 - k) ** 4, 1, 1), () => P.scale.set(1, 1, 1));
+      await sleep(.8); await say(...C.FINALE[2]); if (cutting) return;
+      taken = true; roar = 1; const a = B.position.clone(), end = P.position.clone(); A.sfx.wind(); let last = 0;
+      const cry = say(...C.FINALE[3]);
+      const pull = S.effect(3.2 / FAST, k => {                 // first he fights it, then he spins away
+        const f = Math.max(0, (k - .42) / .58), e = f * f, w2 = Math.sin(k * 80) * .12 * (1 - f); B.position.set(a.x + w2 + Math.sin(f * 14) * 1.3 * f * (1 - f) * 2, a.y + (end.y - a.y - .3) * e + Math.sin(k * 7) * .15, a.z + (end.z + .3 - a.z) * e - Math.min(k, .42) * 1.6 * (1 - e));
+        B.rotation.set(-Math.min(k, .42) * .9 * (1 - e), 0, e * 16); B.scale.setScalar(1.25 * (1 - e * .97)); S.shake(.35);
+        if (k - last > .05) { last = k; S.burst(V(x + (Math.random() - .5) * 7, 1 + Math.random() * 6, -4), ['#ff8a2a', '#59d6c9', '#f3ecd8'], 3, 2, 0, .12, .5); }
+      }, () => { B.visible = false; });
+      await Promise.all([cry, pull]); roar = 0; S.flash('#bff6ff', .7); A.sfx.boom(); A.sfx.star(); S.burst(end, ['#ffc52e', '#8f6be0', '#fff'], 50, 9, 3, .22, 1.4);
+      await S.effect(.5 / FAST, k => P.scale.set(1 - k, 1 - k * k, 1)); P.visible = false; await sleep(1.2);
+      stageX = null; S.camTo(V(w.x, 5.4, 9), V(w.x, w.ty - 1, 0), 2.5); A.sfx.win(); S.burst(V(w.x, w.ty - .5, .5), S.CONF, 40, 6); await sleep(2.6);
+    });
+    B.visible = P.visible = false; taken = true;
+  }
 }
 
 // ---------- podium ----------
 async function ending(rank) {
-  clear(); A.play('win'); const loc = S.setScene(S.podium()); cast = { green: place(M.hostGreen(), -6.2, 0, 1.6, .5), purple: place(M.hostPurple(), 6.2, 0, 1.6, -.5) }; let party = 0;
-  rank.forEach((t, r) => t.m.forEach((p, i) => { const c = i - (t.m.length - 1) / 2; fresh(p); if (r < 3) { place(p.obj, loc.X[r] + c * .95, loc.H[r], .1, 0, .85); } else place(p.obj, (r % 2 ? -1 : 1) * (4.6 + (r - 3) * .5) + c * .8, 0, -2.6, 0, .8); }));
-  rank.slice(0, 3).forEach((t, r) => S.label(t.m[0].obj, `${r + 1}. ${t.name}`, { h: 3, cls: 'team' }));
+  clear(); A.play('win'); const loc = S.setScene(S.podium(rank.length)); cast = { green: place(M.hostGreen(), -6.4, 0, 1.6, .5), purple: place(M.hostPurple(), 6.3, 0, 1.6, -.5) }; let party = 0;
+  const stand = [-6.6, 6.6, -3.4];                       // number 4, 5 and 6 cheer from the stands at the back
+  rank.forEach((t, r) => t.m.forEach((p, i) => {
+    const c = i - (t.m.length - 1) / 2; fresh(p); if (r < 3) place(p.obj, loc.X[r] + c * .95, loc.H[r], .1, 0, .85); else place(p.obj, stand[r - 3] + c * 1.15, loc.back, -4.4, 0, .85);
+    S.label(p.obj, p.name, { h: (r < 3 ? -.5 : -.42) - (i % 2) * .34, cls: 'small' });            // name under the feet
+  }));
+  rank.slice(0, 3).forEach((t, r) => S.label(t.m[t.m.length >> 1].obj, `${r + 1}. ${t.name}`, { h: 3, cls: 'team' }));
   loc.update = (dt, t) => { if (S.fireworks(t, 12, 7, -14)) A.sfx.firework(); if (t - party > .5 || t < party) { party = t; S.burst(V((Math.random() - .5) * 9, 8, 0), S.CONF, 12, 2, 2.4, .12, 2.6); } for (const k of ['green', 'purple']) M.pose(cast[k], cast.sick === k ? 'sneeze' : talker === k ? 'talk' : 'clap', t); rank.forEach((x, r) => x.m.forEach(p => M.pose(p.obj, r === 0 ? 'win' : r < 3 ? 'clap' : 'idle', t))); };
-  S.camTo(V(0, 2.4, 6), V(0, 2.8, 0), 1.2, true); S.camTo(V(0, 3.4, 12.5), V(0, 2.4, 0), 1); A.sfx.win(); el('podium', '<div class="title">Happy New Year!</div>');
+  S.camTo(V(0, 2.4, 6), V(0, 2.8, 0), 1.2, true); S.camTo(V(2.9, 4, 15.2), V(2.9, 2.7, 0), 1.3); A.sfx.win(); el('podium', '<div class="title">Happy New Year!</div>');
+  el('results slab', `<h2>Results</h2><ol>${rank.map(t => `<li><b>${esc(t.name)}</b><span>${t.m.map(p => esc(p.name)).join(', ')}</span></li>`).join('')}</ol>`);
   rank.forEach((t, r) => t.m.forEach(p => show(p, ...wait(r ? `You came in as number ${r + 1}` : 'YOU WIN!', 'Happy New Year!'))));
   await sleep(3); await cutscene(async () => { cast.sick = 'purple'; A.sfx.sneeze(); await sleep(2); cast.sick = null; await lines(C.ENDING.map(([w, t]) => [w, t.replace('{w}', () => rank[0].name)])); });
   A.sfx.boom(); const b = document.createElement('button'); b.textContent = 'Play again'; ui.querySelector('.podium').append(b); window.__rank = rank.map(t => t.name); await new Promise(r => b.onclick = r);

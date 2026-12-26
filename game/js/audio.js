@@ -43,6 +43,7 @@ export const sfx = {
   tense: () => { tone(98, 0, 3.6, 'sawtooth', .07, 104); tone(147, 0, 3.6, 'sawtooth', .05, 160); tone(1480, 0, 3.4, 'triangle', .035, 1600); },
   rip: () => { noise(0, 2.4, .5, 300); noise(.5, 1.6, .3, 6000, 'bandpass'); tone(40, 0, 2.2, 'sawtooth', .35, 190); tone(900, 1.1, .9, 'sawtooth', .12, 120); },
   firework: () => { const v = .5 + Math.random() * .5, d = .45 + Math.random() * .3; tone(500, 0, d, 'sine', .035 * v, 1900); noise(d, .7, .3 * v, 750); tone(75, d, .4, 'sine', .3 * v, 30); for (let i = 0; i < 9; i++) noise(d + .25 + Math.random() * .8, .04, .09 * v, 7000, 'highpass'); },
+  wind: () => { noise(0, 3.4, .5, 1400, 'bandpass'); noise(.3, 3, .35, 700); tone(180, 0, 3.2, 'sine', .12, 900); },
   boom: () => { noise(0, .8, .3, 900); noise(.15, .6, .12, 6000, 'highpass'); },
 };
 const SONGS = { // [bpm, bass line, lead line, drums]

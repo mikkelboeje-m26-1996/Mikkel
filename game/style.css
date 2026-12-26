@@ -94,3 +94,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-off
 @media (prefers-reduced-motion: reduce) { .tag.arrow svg { animation: none; } }
 .score { padding: 0 1em; } .score.many { font-size: .8em; gap: .5em; }
 .score { bottom: .4em; }
+.tag.small { font-size: .8em; }
+.podium { right: 29%; } .podium button { left: 35.5%; }
+.results { position: absolute; right: 1.4em; top: 1.4em; width: 26%; max-height: calc(100% - 2.8em); padding: 1.1em 1.3em; overflow: hidden; }
+.results h2 { font-size: 1.8em; line-height: 1; margin-bottom: .5em; } .results ol { list-style: none; padding: 0; counter-reset: r; }
+.results li { counter-increment: r; position: relative; padding: .5em 0 .5em 2.6em; border-top: .15em solid var(--lit); } .results li::before { content: counter(r); position: absolute; left: .1em; top: .18em; font: 400 1.7em Bowlby, Impact; color: var(--amber); }
+.results b { display: block; font: 400 1.1em/1.15 Bowlby, Impact, sans-serif; overflow-wrap: anywhere; } .results span { font-size: 1.05em; overflow-wrap: anywhere; }
+.podium .title { font-size: 3em; padding-left: 1.2em; }
