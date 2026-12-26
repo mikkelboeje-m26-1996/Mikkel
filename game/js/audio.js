@@ -5,7 +5,8 @@ export const awake = () => ac?.state === 'running';
 export function unlock() {
   if (ac) return ac.resume().catch(() => {});
   try {
-    ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .5; master.connect(ac.destination); out = master; bus = ac.createGain(); bus.connect(master); loadAll(); ac.resume().catch(() => {});
+    ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .5; const lim = ac.createDynamicsCompressor(); lim.threshold.value = -4; lim.knee.value = 3; lim.ratio.value = 14; lim.attack.value = .002; lim.release.value = .12; master.connect(lim).connect(ac.destination);     // keeps loud moments from crackling
+    out = master; bus = ac.createGain(); bus.connect(master); loadAll(); ac.resume().catch(() => {});
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     speechSynthesis?.getVoices();
   } catch (e) { ac = null; }
@@ -89,7 +90,11 @@ function sample(f, vol = 1.5, rate = 1) { if (!awake() || !buf[f]) return null; 
 export const scream = () => sample('s_' + (1 + Math.random() * 3 | 0) + '.mp3', 1.7, .9 + Math.random() * .3);
 export const hostScream = w => sample(w === 'green' ? 's_niels.mp3' : 's_albert.mp3', 1.7);
 export const lavaScream = () => sample('wilhelm', 2) || sample('s_fall.mp3', 1.8);   // put sound/wilhelm.mp3 in place and it is used
-export const clip = (who, text, vol) => sample(CLIPS[who + '|' + text], vol);
+const LOUD = { pikpik: 3.1 };                         // Piki Piki has a thin, high voice, so it needs extra volume
+export function clip(who, text, vol = LOUD[who]) {    // short shout. The music steps back while it plays
+  const s = sample(CLIPS[who + '|' + text], vol); if (!s) return null;
+  bus.gain.setTargetAtTime(.12, ac.currentTime, .03); s.onended = () => { if (!talking) bus.gain.setTargetAtTime(1, ac.currentTime, .15); }; return s;
+}
 
 // ---------- names, spoken in Birkir's voice ----------
 // Common names are recorded (sound/names). Any other name is made on the spot by a small built-in speech synthesizer.
@@ -124,7 +129,7 @@ export function speak(text, who, fast = 1, key = text, name = '') {
     if (name && fast === 1 && awake()) { hush(); const len = sayParts(who, key, name); if (len) { const me = talking; bus.gain.setTargetAtTime(.35, ac.currentTime, .05); setTimeout(() => { if (talking === me) { talking = null; bus.gain.setTargetAtTime(1, ac.currentTime, .2); } res(); }, len * 1000 + 250); return; } }
     const f = CLIPS[who + '|' + key];
     if (fast === 1 && awake() && buf[f]) {
-      hush(); const s = talking = sample(f); bus.gain.setTargetAtTime(.35, ac.currentTime, .05);
+      hush(); const s = talking = sample(f, LOUD[who]); bus.gain.setTargetAtTime(.35, ac.currentTime, .05);
       s.onended = () => { if (talking === s) { talking = null; bus.gain.setTargetAtTime(1, ac.currentTime, .2); } setTimeout(res, 250); }; setTimeout(res, buf[f].duration * 1000 + 1200); return;
     }
     const start = performance.now(); let ended = false;
