@@ -7,12 +7,19 @@ const app = document.getElementById('app'), store = { get: k => { try { return l
 let net, me = {}, last = null, state = 'connecting', role = { on: false }, stream = null, stopPrev = null, step = 'name', inLobby = true;
 const h = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) k === 'class' ? e.className = v : k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids.filter(x => x != null)); return e; };
 const buzz = p => navigator.vibrate?.(p);
+// Strong shake. Android phones vibrate; iPhones do not let web pages vibrate, so every phone also shakes the picture and rumbles through its speaker.
+let ac; document.addEventListener('pointerdown', () => { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {} });
+function quake(n) {
+  const secs = n > 1 ? 4.2 : .7, pat = []; for (let i = 0; i < secs / .45; i++) pat.push(420, 30); buzz(n > 1 ? pat : [350, 40, 250]);
+  app.classList.remove('quake'); app.offsetWidth; app.style.setProperty('--q', secs + 's'); app.classList.add('quake'); document.body.classList.add('hit'); setTimeout(() => { app.classList.remove('quake'); document.body.classList.remove('hit'); }, secs * 1000);
+  if (ac?.state === 'running') { const t = ac.currentTime, g = ac.createGain(), o = ac.createOscillator(), l = ac.createOscillator(), d = ac.createGain(); o.type = 'square'; o.frequency.setValueAtTime(170, t); o.frequency.linearRampToValueAtTime(95, t + secs); l.frequency.value = 23; d.gain.value = .3; l.connect(d).connect(g.gain); g.gain.setValueAtTime(.5, t); g.gain.linearRampToValueAtTime(.001, t + secs); o.connect(g).connect(ac.destination); o.start(); l.start(); o.stop(t + secs); l.stop(t + secs); }
+}
 const send = m => net.send(m);
 const stopCam = () => { stream?.getTracks().forEach(t => t.stop()); stream = null; };
 
 function page(...kids) {
   stopPrev?.(); stopPrev = null;
-  const bar = h('div', { class: 'top' }, h('span', {}, me.name || 'Hype New Year'), role.on && role.skip ? h('button', { class: 'alt', onclick: () => send({ t: 'skip' }) }, 'Skip scene') : h('span', { class: 'dot' }, state === 'open' ? '' : 'Reconnecting...'));
+  const bar = h('div', { class: 'top' }, h('span', {}, me.name || 'Hype New Year'), h('span', { class: 'dot' }, state === 'open' ? '' : 'Reconnecting...'));
   app.replaceChildren(bar, ...kids.filter(Boolean));
 }
 const title = t => h('h1', {}, t);
@@ -59,11 +66,11 @@ function ready() { page(h('div', { class: 'grow' }, title('You are in!'), h('p',
 
 // ---------- controller ----------
 const SCREENS = {
-  wait: d => page(h('div', { class: 'grow' }, title(d.title), h('p', {}, d.text))),
+  wait: d => { if (d.quake) quake(d.quake); page(h('div', { class: 'grow' }, title(d.title), h('p', {}, d.text))); },
   run: d => {
     const b = h('button', { class: 'huge go' }, 'HOLD TO RUN'); let on = false; const set = v => { if (v === on) return; on = v; b.classList.toggle('on', v); b.textContent = v ? 'RUNNING' : 'HOLD TO RUN'; send({ t: 'hold', on: v }); if (v) buzz(15); };
     b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} set(true); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => set(false); b.oncontextmenu = e => e.preventDefault();
-    if (d.zap) buzz([200, 60, 300]); page(title(d.zap ? 'THUNDER! Back to the start. Press again to run.' : 'Eyes on the TV'), b);
+    if (d.zap) buzz([200, 60, 300]); page(title(d.zap ? 'THUNDER! You were thrown back. Press again to run.' : 'Eyes on the TV'), b);
   },
   attack: d => { const b = h('button', { class: 'huge zap', onclick: () => { b.disabled = true; buzz(60); send({ v: 1 }); } }, 'FIRE!'); page(title(d.name), h('p', {}, d.desc), b); },
   lever: d => { const b = h('button', { class: 'huge zap', onclick: () => { b.disabled = true; buzz([30, 40, 30]); send({ v: 1 }); } }, 'PULL THE LEVER'); page(title('Your turn'), h('p', {}, d.left === 1 ? 'One fuse left. Good luck with that.' : `${d.left} fuses left. One is live.`), b); },
@@ -83,7 +90,7 @@ export function startPhone(code) {
     onOpen: () => { send({ t: 'hi', pid }); if (step === 'ready' && inLobby) profile(true); },
     onMsg: m => {
       if (m.t === 'full') { net.stop(); return page(h('div', { class: 'grow' }, title('So close'), h('p', {}, m.why))); }
-      if (m.t === 'vip') { const ch = role.on !== m.on || role.skip !== m.skip || role.start !== m.start; role = m; if (ch && (last?.s === 'wait' || last?.s === 'lobby' && step === 'ready')) draw(); return; }
+      if (m.t === 'vip') { const ch = role.on !== m.on || role.start !== m.start; role = m; if (ch && (last?.s === 'wait' || last?.s === 'lobby' && step === 'ready')) draw(); return; }
       if (m.t === 'ui') { if (m.s === 'lobby') { if (!inLobby) step = 'ready', profile(true); inLobby = true; const same = last?.s === 'lobby'; last = m; if (!same) lobby(); } else { stopCam(); inLobby = false; last = m; draw(); } }
     },
   });

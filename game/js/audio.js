@@ -37,7 +37,7 @@ export const sfx = {
   star: () => [1568, 2093, 2637].forEach((f, i) => tone(f, i * .09, .5, 'triangle', .15)),
   win: () => [523, 523, 523, 698, 880, 784, 880, 1047].forEach((f, i) => tone(f, [0, .12, .24, .36, .6, .84, .96, 1.1][i], .3, 'square', .14)),
   sneeze: () => { tone(500, 0, .25, 'triangle', .15, 800); noise(.3, .35, .5, 4000, 'highpass'); },
-  warn: () => { [0, .22, .41, .57, .7, .81, .9, .98].forEach((t, i) => tone(330 + i * 55, t, .07, 'square', .16)); tone(50, 0, 1.1, 'sawtooth', .22, 130); noise(0, 1.1, .1, 500); },
+warn: (kind = 0) => { if (kind === 0) { tone(75, 0, .6, 'sawtooth', .3, 48); noise(0, .5, .16, 320); } else if (kind === 1) { tone(880, 0, .06, 'square', .16); tone(660, .16, .09, 'square', .16); } else { noise(0, .12, .4, 3000, 'bandpass'); noise(.2, .18, .35, 1800, 'bandpass'); tone(210, .2, .2, 'triangle', .2, 130); } },
   siren: () => { for (let i = 0; i < 4; i++) tone(i % 2 ? 620 : 930, i * .16, .15, 'sawtooth', .2); },
   heartFast: () => { tone(70, 0, .12, 'sine', .8, 45); tone(62, .16, .14, 'sine', .7, 38); },
   tense: () => { tone(98, 0, 3.6, 'sawtooth', .07, 104); tone(147, 0, 3.6, 'sawtooth', .05, 160); tone(1480, 0, 3.4, 'triangle', .035, 1600); },

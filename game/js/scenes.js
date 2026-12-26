@@ -141,3 +141,12 @@ export function den() {
   const lever = new T.Group(); lever.position.set(0, .1, 1.12); machine.add(lever); C(.05, .05, .7, 5, '#c9cdd8', 0, .35, 0, lever); C(.12, .12, .2, 6, '#c4283a', 0, .75, 0, lever);
   return { scene: s, light, bulb, turret, caps, orb, lever };
 }
+
+// Outer space, where the hosts ended up. Used while they explain the rules.
+export function space() {
+  const s = new T.Scene(); s.background = new T.Color('#0f0b24'); s.add(new T.HemisphereLight('#dfe2ff', '#4a3550', 2.1)); const d = new T.DirectionalLight('#fff0d0', 2.4); d.position.set(4, 6, 8); s.add(d);
+  const g = new T.BoxGeometry(.09, .09, .09), m = new T.MeshBasicMaterial({ color: '#f3ecd8' }), all = new T.Group(); s.add(all); for (let i = 0; i < 160; i++) { const o = new T.Mesh(g, m); o.position.set((Math.random() - .5) * 46, (Math.random() - .5) * 28, -8 - Math.random() * 14); all.add(o); }
+  const earth = new T.Mesh(new T.IcosahedronGeometry(6, 2), mat('#fff', { map: tex('noise', '#3b78b8', '#3b78b8', 4, 4) })); earth.position.set(0, -9.5, -9); s.add(earth);
+  for (let i = 0; i < 9; i++) { const o = new T.Mesh(new T.IcosahedronGeometry(1 + i % 3 * .5, 0), mat('#4f9a3f')); const a = i * 2.4; o.position.set(Math.sin(a) * 5.4, Math.cos(a * .7) * 5.2, Math.cos(a) * 3).setLength(5.45); earth.add(o); }
+  return { scene: s, drift(t) { all.rotation.z = t * .01; earth.rotation.y = t * .05; } };
+}

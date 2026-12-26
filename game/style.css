@@ -101,3 +101,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-off
 .results li { counter-increment: r; position: relative; padding: .5em 0 .5em 2.6em; border-top: .15em solid var(--lit); } .results li::before { content: counter(r); position: absolute; left: .1em; top: .18em; font: 400 1.7em Bowlby, Impact; color: var(--amber); }
 .results b { display: block; font: 400 1.1em/1.15 Bowlby, Impact, sans-serif; overflow-wrap: anywhere; } .results span { font-size: 1.05em; overflow-wrap: anywhere; }
 .podium .title { font-size: 3em; padding-left: 1.2em; }
+.hx-card.rules { width: 47%; padding: 1.4em 1.8em; } .hx-card.rules h2 { font-size: 2em; } .hx-card.rules ol { font-size: 1.12em; } .hx-card.rules li { margin: .3em 0; }
+.hosts { position: absolute; left: 0; right: 0; bottom: 5%; display: flex; justify-content: space-between; padding: 0 5%; } .hosts span { font: 400 1.15em Bowlby, Impact, sans-serif; padding: .3em .7em; color: var(--ink); background: #6fc05a; opacity: .4; } .hosts .purple { background: #dd86e8; } .hosts.green .green, .hosts.purple .purple { opacity: 1; }
+.phone.hit { background: #8f1626; } .quake { animation: quake .09s linear infinite; }
+@keyframes quake { 0% { transform: translate(9px, -7px) rotate(1.2deg); } 25% { transform: translate(-10px, 5px) rotate(-1.4deg); } 50% { transform: translate(7px, 9px) rotate(.8deg); } 75% { transform: translate(-8px, -8px) rotate(-1deg); } 100% { transform: translate(6px, 4px) rotate(1.3deg); } }
+@media (prefers-reduced-motion: reduce) { .quake { animation: none; } }

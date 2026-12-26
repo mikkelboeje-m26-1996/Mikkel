@@ -7,7 +7,7 @@ Et selskabsspil til nytårsaften: tv'et er scenen, og mobilerne er controllere. 
 2. Alle scanner QR-koden, tager en selfie og bygger deres avatar.
 3. Når alle er klar, trykker I **Start game**. Alle bør være på samme wi-fi.
 
-`Skip` (eller tasten `S`) springer en historie-scene over. **Add test player** tilføjer computerspillere.
+`Skip` på computeren (eller tasten `S`) springer en historie-scene over. Det kan ikke gøres fra mobilen. **Add test player** tilføjer computerspillere.
 
 ## Vil du ændre noget?
 - `js/content.js`: alt, der bliver sagt, alle spørgsmål, regler og angreb. Start her!

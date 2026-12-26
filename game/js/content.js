@@ -35,12 +35,22 @@ export const FINALE = [
   ['birkir', 'Why is it suddenly so windy in here?'],
   ['birkir', 'Oh nooooo! BIRKIR BIRKIR!'],
 ];
-export const RULES = [
-  'Your team gets a question about one of you. That player secretly types the TRUTH.',
-  'A player from another team secretly types a LIE.',
-  'The teammate must pick the truth. Right: 70 coins. Wrong: you lose a life and sink towards the lava.',
-  'With 100 coins, the team writing the lie can buy a round of THUNDER ROULETTE against you.',
-  'Two lives. Last team hanging wins.',
+export const RULES = [                     // what the board shows
+  'The question is about one of you. That player types the TRUTH.',
+  'A player from another team types a LIE.',
+  'The partner picks the answer they think is true.',
+  'Right: you win 70 coins. Wrong: you lose a life.',
+  'Your turn to lie, and you have 100 coins? Challenge the other team to THUNDER ROULETTE.',
+  'You have two lives. The last team hanging wins!',
+];
+export const RULES_TALK = [                // what the hosts say, and which line on the board lights up (0 = the first)
+  ['green', "Hype hype! It's us! Live from outer space! Listen closely, because this could save your life.", -1],
+  ['purple', "First, your team gets a question about one of you. If it's about you, type the true answer on your phone.", 0],
+  ['green', "Meanwhile, somebody from another team types a lie. Make it a good one!", 1],
+  ['purple', "Then your partner sees both answers, and has to choose the true one.", 2],
+  ['green', "If you're right, you win seventy coins. If you're wrong, you lose a life, and you drop closer to the lava!", 3],
+  ['purple', "When it's your turn to lie, and you have a hundred coins, you can challenge the other team to Thunder Roulette!", 4],
+  ['green', "You have two lives, and the last team hanging wins. Good luck, everybody! Hype hype!", 5],
 ];
 // Birkir Birkir's comments. {n} = the player's name. Keep {n} in every line: he says the name out loud.
 export const RIGHT = [
