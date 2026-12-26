@@ -2,9 +2,9 @@
 export const CLIPS = {
  "green|HYPE HYPE!! Welcome to the NEW YEAR'S GAME! HYPE!": "v_00.mp3",
  "pikpik|Piki piki!": "v_01.mp3",
- "purple|Listen up! A hole has been ripped open between our world and the Monster Dimension!": "v_02.mp3",
- "green|What was THAT?! Something crawled out. It is called PIKI PIKI! Tiny legs. Huge eyes. Ten thousand volts.": "v_03.mp3",
- "pikpik|Piki piki! Piki piki!": "v_04.mp3",
+ "purple|What was THAT?! Something crawled out. It is called PIKI PIKI! Tiny legs. Huge eyes. Ten thousand volts.": "v_02.mp3",
+ "pikpik|Piki piki! Piki piki!": "v_03.mp3",
+ "green|Listen up! A hole has been ripped open between our world and the Monster Dimension!": "v_04.mp3",
  "purple|We have to catch it and seal the hole before midnight, or there IS no new year! Hype hype!": "v_05.mp3",
  "green|Find Piki Piki. Sneak up on it. But make sure it does NOT see you...": "v_06.mp3",
  "purple|...or it drops a THUNDER right on your head! HYPE!": "v_07.mp3",

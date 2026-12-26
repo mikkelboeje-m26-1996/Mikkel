@@ -4,9 +4,9 @@ export const HOSTS = { green: 'HYPEMAN NIELS', purple: 'HYPEMAN ALBERT', pikpik:
 export const INTRO = [
   ['green', "HYPE HYPE!! Welcome to the NEW YEAR'S GAME! HYPE!"],
   ['pikpik', 'Piki piki!'],
-  ['purple', 'Listen up! A hole has been ripped open between our world and the Monster Dimension!'],
-  ['green', 'What was THAT?! Something crawled out. It is called PIKI PIKI! Tiny legs. Huge eyes. Ten thousand volts.'],
+  ['purple', 'What was THAT?! Something crawled out. It is called PIKI PIKI! Tiny legs. Huge eyes. Ten thousand volts.'],
   ['pikpik', 'Piki piki! Piki piki!'],
+  ['green', 'Listen up! A hole has been ripped open between our world and the Monster Dimension!'],
   ['purple', 'We have to catch it and seal the hole before midnight, or there IS no new year! Hype hype!'],
   ['green', 'Find Piki Piki. Sneak up on it. But make sure it does NOT see you...'],
   ['purple', '...or it drops a THUNDER right on your head! HYPE!'],

@@ -156,7 +156,8 @@ async function intro() {
 }
 
 // ---------- round 1: red light, green light ----------
-const RUN_LENGTH = 46, RUN_SECONDS = 24, SETBACK = 1 / 4;       // distance, and how many seconds of running it takes
+const RUN_LENGTH = 46, RUN_SECONDS = 24, SETBACK = 1 / 4, GRACE = .28;     // GRACE = seconds you have to let go after FREEZE
+            // distance, and how many seconds of running it takes
 async function redLight() {
   clear(); const n = players.length, loc = S.setScene(S.track(n, RUN_LENGTH)); S.camTo(V(0, 6.2, 11), V(0, .6, -6), 2, true);
   const Z = place(M.pikpik(), 0, 0, -RUN_LENGTH - .5, Math.PI, 2.5); let ang = Math.PI, want = Math.PI, alert = 0, redFor = 0, light = 'green', until = 0, now = 0, tease = 0, force = false, caught = 0, reds = 0, beat = 0, shot = 'eye', scan = 0, scanTo = 0, scanAt = 0, zoomK = 0, judge = 0, look = 3, culprits = [], mark = null, cue = 0, isCareful = false;
@@ -187,7 +188,7 @@ async function redLight() {
       if (mark && now > mark.at) { const p = mark.list.shift(); mark.at = now + .4; if (!mark.list.length) mark = null; if (p) zapHome(p); }
       if (light === 'red') { redFor += dt; if (!judge) beat -= dt; if (beat < 0 && !judge) { beat = Math.max(.42, .85 - redFor * .12); A.sfx.heartFast(); } }
     }
-    const watch = live && light === 'red' && redFor > .5 && !judge;          // half a second to react
+    const watch = live && light === 'red' && redFor > GRACE && !judge;
     let lead = 0;
     for (const p of players) {
       if (p.bot && live && !p.done) { if (light === 'green') { p.holding = true; p.slip = Math.random() < .12; } else if (redFor > .2 && (!p.slip || redFor > 1.4)) p.holding = false; }
