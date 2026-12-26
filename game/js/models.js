@@ -201,32 +201,36 @@ export function hostPurple() {
 }
 
 // ---------- monsters ----------
-function horn(c, n, r, bend) {
-  const g = grp(); let p = g;
-  for (let i = 0; i < n; i++) { const k = 1 - i / n; const s = cyl(r * (k - 1 / n + .02), r * k, r * 1.5, 5, mat(i % 2 ? c : darker(c, .75)), 0, r * .7, 0); const j = grp(0, i ? r * 1.25 : 0, 0); if (i) j.rotation.z = bend; j.add(s); p.add(j); p = j; }
-  return g;
+const ORANGE = '#ffa03e', DEEP = '#e8651a';   // the monsters' two colours. Change them here for both.
+const fur = () => mat('#fff', { map: tex('noise', ORANGE, ORANGE, 2, 2), emissive: '#4a2808' });
+function dogEar(side, size) {            // short, wide ear that sticks out sideways, with a folded tip
+  const g = grp(), m = mat(DEEP, { emissive: '#2a0e02' }), flat = (pts, d, mm) => new T.Mesh(new T.ExtrudeGeometry(new T.Shape(pts.map(([x, y]) => new T.Vector2(x * side, y))), { depth: d, bevelEnabled: false }), mm);
+  const pad = flat([[.1, -.08], [.16, .15], [.46, .22], [.55, .08], [.44, -.06]], .03, mat('#ffc58a')); pad.position.z = .16;
+  const tip = grp(.56 * side, .2, .08); tip.add(flat([[-.12, .16], [.12, .06], [.2, -.3], [.06, -.5], [-.1, -.28]], .13, m)); tip.rotation.set(-.35, 0, side * .18);
+  g.add(flat([[0, -.2], [.1, .24], [.5, .34], [.66, .12], [.5, -.14]], .16, m), pad, tip); g.scale.setScalar(size); g.userData = { side, tip }; return g;
 }
-const ORANGE = '#ffa566';                 // the monsters' light orange. Change it here for both.
+function ears(parent, x, y, z, size) { return [-1, 1].map(s => { const e = dogEar(s, size); e.position.set(s * x, y, z); e.rotation.set(0, -s * .3, s * .18); parent.add(e); return e; }); }
+function wiggleEars(list, t, perk, talk) { list.forEach((e, i) => { const { side, tip } = e.userData; e.rotation.z = side * (.18 + perk * .16 + Math.sin(t * 2.3 + i) * .05 + talk * Math.sin(t * 13 + i) * .16); tip.rotation.z = side * (.18 + perk * .35 + talk * Math.sin(t * 13 + i + 1) * .3 + ((t + i * .4) % 4 < .25 ? .3 : 0)); }); }
 function springTail() {                  // a bouncy spring with a charged orb at the end
   const g = grp(), dir = new T.Vector3(1.55, 1.65, 0).normalize(), a = mat('#b9b5c8'), b = mat('#8a63d8');
   for (let i = 0; i < 9; i++) { const k = (i + .5) / 9, o = mesh(new T.TorusGeometry(.33 - .014 * i, .065, 5, 9), i % 2 ? b : a, 1.55 * k + .1, 1.65 * k, 0); o.lookAt(o.position.clone().add(dir)); o.rotateX(.45); g.add(o); }
   const orb = ball(.29, mat('#bff6ff', { emissive: '#2aa6c0' }), 1.85, 1.85, 0); g.add(orb); g.userData.orb = orb; return g;
 }
-export function pikpik() {               // two big round eyes, stubby legs, coil horns and a spring tail
-  const o = grp(), skin = mat('#fff', { map: tex('noise', ORANGE, ORANGE, 2, 2) }), b = grp(0, .95, 0); o.add(b);
+export function pikpik() {               // two big round eyes, stubby legs, dog ears and a spring tail
+  const o = grp(), skin = fur(), b = grp(0, .95, 0); o.add(b);
   const bod = ball(.8, skin); bod.scale.set(1.05, .92, 1); b.add(bod);
-  b.add(ball(.6, mat('#a586ec', { emissive: '#1d1040' }), 0, -.24, .3));
+  b.add(ball(.6, mat('#f07a2c', { emissive: '#3a1404' }), 0, -.24, .3));
   const eyes = [], irises = [], pupils = [], lids = [];
   for (const s of [-1, 1]) {
     const e = grp(s * .33, .24, .6), iris = ball(.18, mat('#1f9c8c'), 0, -.01, .156), pupil = ball(.108, mat('#17142a'), 0, -.01, .285); pupil.scale.z = .5;
     const lid = ball(.33, skin, 0, .02, -.02); e.add(ball(.3, mat('#fbf6e6')), iris, pupil, lid); b.add(e); eyes.push(e); irises.push(iris); pupils.push(pupil); lids.push(lid);
   }
   const mouth = box(.34, .07, .1, mat('#2a1c55'), 0, -.32, .82); b.add(mouth, box(.14, .13, .08, mat('#fbf6e6'), .06, -.36, .87));
-  for (const s of [-1, 1]) { const h = horn('#8a63d8', 6, .2, -s * .42); h.position.set(s * .45, .6, 0); h.rotation.z = -s * .5; b.add(h); }
+  const ear = ears(b, .5, .5, .05, 1);
   const legs = []; for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1, l = limb(.17, .12, .42, skin, 5); l.position.set(s * .5, -.5, .45 - (i >> 1) * .45); legs.push(l); b.add(l); }
   const coil = grp(0, .72, -.2); coil.add(cyl(.03, .03, .4, 4, mat('#8d88a0'), 0, .2, 0)); const bulb = ball(.13, mat('#bff6ff', { emissive: '#2aa6c0' }), 0, .46, 0, 0); coil.add(bulb); b.add(coil);
   const tail = springTail(); tail.position.set(.72, -.15, -.55); tail.rotation.y = .25; b.add(tail);
-  o.userData = { b, eyes, irises, pupils, lids, legs, bulb, mouth, skin, tail, height: 2.4 };
+  o.userData = { b, eyes, irises, pupils, lids, legs, bulb, mouth, skin, tail, ear, height: 2.4 };
   return o;
 }
 export function animPik(o, t, { alert = 0, talk = 0, walk = 0, warn = 0 } = {}) {
@@ -237,11 +241,12 @@ export function animPik(o, t, { alert = 0, talk = 0, walk = 0, warn = 0 } = {}) 
   u.pupils.forEach(p => p.scale.x = p.scale.y = 1 - alert * .45); u.irises.forEach(i => i.material.emissive.set(alert > .5 ? '#c21500' : '#000000'));
   u.bulb.material.emissive.set(red); u.tail.userData.orb.material.emissive.set(red);
   u.tail.rotation.z = Math.sin(t * 5) * .07 + talk * Math.sin(t * 18) * .1; u.tail.scale.setScalar(1 + Math.sin(t * 6) * .04);
+  wiggleEars(u.ear, t, Math.max(alert, warn), talk);
   u.mouth.scale.y = 1 + talk * 2.5 * Math.abs(Math.sin(t * 14));
   u.legs.forEach((l, i) => l.rotation.x = Math.sin(t * 8 + i * 2) * .5 * walk);
 }
 export function birkir() {               // Piki Piki evolved: far too much human face
-  const o = grp(), skin = mat('#fff', { map: tex('noise', ORANGE, ORANGE, 2, 2) }), dark = mat('#5a45b5'), b = grp(0, 1.5, 0); o.add(b);
+  const o = grp(), skin = fur(), dark = mat('#5a45b5'), b = grp(0, 1.5, 0); o.add(b);
   const belly = ball(1.15, skin, 0, -.35, 0); belly.scale.set(1.12, .95, 1); b.add(belly);
   const patch = ball(.85, mat('#fff0d2'), 0, -.42, .42); b.add(patch, box(.07, .12, .06, mat('#b07a10'), 0, -.55, 1.25));
   const head = grp(0, .75, .12); b.add(head);
@@ -253,13 +258,13 @@ export function birkir() {               // Piki Piki evolved: far too much huma
     head.add(ball(.15, mat('#fbf6e6'), s * .28, .2, .72), ball(.07, mat('#2a6a8c'), s * .27, .19, .86, 0), box(.12, .22, .16, mat('#e39a78'), s * .72, 0, .2));
     const lid = box(.33, .13, .14, mat('#d98d6c'), s * .28, .3, .78); lids.push(lid);
     const br = box(.36, .1, .12, mat('#7a4a1e'), s * .29, .44, .74); br.rotation.z = s * .22; brows.push(br); head.add(lid, br);
-    const h = horn('#8a63d8', 8, .26, -s * .36); h.position.set(s * .5, .6, -.1); h.rotation.z = -s * .55; head.add(h);
   }
+  const ear = ears(head, .6, .5, -.05, 1.05);
   const jaw = grp(0, -.3, .5); head.add(jaw);
   const mouth = box(.74, .26, .3, mat('#5e1422'), 0, 0, .12), tT = grp(0, .09, .33), tB = grp(0, -.09, .33);
   for (let i = -3; i <= 3; i++) { tT.add(box(.095, .13, .06, mat('#fff6d8'), i * .1, 0, -Math.abs(i) * .015)); if (Math.abs(i) < 3) tB.add(box(.09, .09, .06, mat('#f0dfae'), i * .1, 0, -Math.abs(i) * .015)); }
   jaw.add(mouth, tT, tB);
-  const tuft = grp(0, .8, .1); for (let i = 0; i < 5; i++) { const h = cyl(0, .09, .5, 4, dark, -.3 + i * .15, .06, .05); h.rotation.z = -1; tuft.add(h); } head.add(tuft);
+  const hair = mat('#6b3d18'), tuft = grp(0, .8, .1); for (let i = 0; i < 5; i++) { const h = cyl(0, .09, .5, 4, hair, -.3 + i * .15, .06, .05); h.rotation.z = -1; tuft.add(h); } head.add(tuft);
   const arms = [], legs = [];
   for (const s of [-1, 1]) {
     const a = grp(s * 1.05, .15, .25); a.add(limb(.24, .2, .55, skin), box(.32, .22, .28, flesh, 0, -.62, .04)); a.rotation.z = s * .5; arms.push(a);
@@ -267,7 +272,7 @@ export function birkir() {               // Piki Piki evolved: far too much huma
     b.add(ball(.2, dark, s * .8, .1, -.7, 0));
   }
   const tail = springTail(); tail.scale.setScalar(1.35); tail.position.set(.95, -.6, -.75); tail.rotation.y = .2; b.add(tail);
-  o.userData = { b, tail, head, jaw, mouth, tB, arms, legs, brows, lids, height: 3.6 };
+  o.userData = { b, tail, ear, head, jaw, mouth, tB, arms, legs, brows, lids, height: 3.6 };
   return o;
 }
 export function animBirkir(o, t, { talk = 0, roar = 0 } = {}) {
@@ -275,6 +280,7 @@ export function animBirkir(o, t, { talk = 0, roar = 0 } = {}) {
   const m = Math.max(roar, talk * Math.abs(s(t * 15))); u.tB.position.y = -.09 - m * .32; u.mouth.scale.y = 1 + m * 1.3; u.mouth.position.y = -m * .16;
   u.head.rotation.set(s(t * 3) * .05 * (1 + talk) - roar * .15, s(t * 1.1) * .12, s(t * 1.7) * .08);
   u.arms.forEach((a, i) => { const k = i ? 1 : -1; a.rotation.z = k * (.5 + talk * .5 + roar * 1.9 + s(t * 6 + i) * .15 * (1 + talk)); a.rotation.x = -roar * .5 - talk * .4; });
+  wiggleEars(u.ear, t, roar, talk);
   u.tail.rotation.z = s(t * 4) * .06 + roar * s(t * 22) * .12;
   u.brows.forEach((b, i) => b.position.y = .44 + s(t * 5) * .03 + roar * .08); u.lids.forEach(l => l.position.y = .3 + roar * .08);
 }
