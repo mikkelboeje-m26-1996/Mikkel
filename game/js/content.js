@@ -35,15 +35,7 @@ export const FINALE = [
   ['birkir', 'Why is it suddenly so windy in here?'],
   ['birkir', 'Oh nooooo! BIRKIR BIRKIR!'],
 ];
-export const RULES = [                     // what the board shows
-  'The question is about one of you. That player types the TRUTH.',
-  'A player from another team types a LIE.',
-  'The partner picks the answer they think is true.',
-  'Right: you win 70 coins. Wrong: you lose a life.',
-  'Your turn to lie, and you have 100 coins? Challenge the other team to THUNDER ROULETTE.',
-  'You have two lives. The last team hanging wins!',
-];
-export const RULES_TALK = [                // what the hosts say, and which line on the board lights up (0 = the first)
+export const RULES_TALK = [                // the rules, exactly as the hosts say them. The board shows the same words. -1 = the greeting, 0 = rule number 1
   ['green', "Hype hype! It's us! Live from outer space! Listen closely, because this could save your life.", -1],
   ['purple', "First, your team gets a question about one of you. If it's about you, type the true answer on your phone.", 0],
   ['green', "Meanwhile, somebody from another team types a lie. Make it a good one!", 1],

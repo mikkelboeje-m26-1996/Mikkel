@@ -299,9 +299,9 @@ async function pairUp() {
 async function rules() {
   S.flash('#000', 1); const R = S.pushScene(S.space()), g = place(M.hostGreen(), -5.1, 0, 0, .35), p = place(M.hostPurple(), 5.1, .2, 0, -.35);
   R.update = (dt, t) => { R.drift(t); [[g, 'green', 0], [p, 'purple', 2]].forEach(([o, k, d]) => { const on = talker === k; M.pose(o, on ? 'talk' : 'idle', t); o.position.y = .1 + Math.sin(t * 1.3 + d) * .22; o.rotation.z = Math.sin(t * .8 + d) * .09; const s = o.scale.x + ((on ? 1.18 : 1) - o.scale.x) * Math.min(1, dt * 7); o.scale.setScalar(s); }); };
-  S.camTo(V(0, 1.6, 8.6), V(0, 1.6, 0), 2, true); const c = el('hx-card slab rules', `<h2>The rules</h2><ol>${C.RULES.map(r => `<li>${r}</li>`).join('')}</ol>`), li = c.querySelectorAll('li'), names = el('hosts', `<span class="green">${C.HOSTS.green}</span><span class="purple">${C.HOSTS.purple}</span>`);
+  S.camTo(V(0, 1.6, 8.6), V(0, 1.6, 0), 2, true); const c = el('hx-card slab rules', `<h2>The rules</h2><p>${C.RULES_TALK.filter(r => r[2] < 0).map(r => esc(r[1])).join(' ')}</p><ol>${C.RULES_TALK.filter(r => r[2] >= 0).map(r => `<li>${esc(r[1])}</li>`).join('')}</ol>`), li = c.querySelectorAll('li'), hello = c.querySelector('p'), names = el('hosts', `<span class="green">${C.HOSTS.green}</span><span class="purple">${C.HOSTS.purple}</span>`);
   await sleep(.6);
-  for (const [who, text, n] of C.RULES_TALK) { if (cutting) break; talker = who; li.forEach((x, i) => x.classList.toggle('now', i === n)); names.className = 'hosts ' + who; await Promise.race([A.speak(text, who, FAST), new Promise(r => wake.add(r))]); await sleep(.3); }
+  for (const [who, text, n] of C.RULES_TALK) { if (cutting) break; talker = who; li.forEach((x, i) => x.classList.toggle('now', i === n)); hello.classList.toggle('now', n < 0); names.className = 'hosts ' + who; await Promise.race([A.speak(text, who, FAST), new Promise(r => wake.add(r))]); await sleep(.3); }
   talker = null; li.forEach(x => x.classList.remove('now')); await sleep(1.6); c.remove(); names.remove(); S.flash('#000', 1); S.popScene();
 }
 const hangY = l => [-1.5, 4.7, 7.3][l], alive = () => teams.filter(t => t.lives > 0);
