@@ -1,7 +1,7 @@
 // The phone: selfie, avatar workshop and controller.
 import * as T from '../lib/three.js';
 import * as M from './models.js';
-import { joinRoom } from './net.js';
+import { joinRoom, keepAwake } from './net.js';
 
 const app = document.getElementById('app'), store = { get: k => { try { return localStorage.getItem('hype-' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('hype-' + k, v); } catch {} } };
 let net, me = {}, last = null, state = 'connecting', role = { on: false }, stream = null, stopPrev = null, step = 'name', inLobby = true;
@@ -92,19 +92,25 @@ function write(a, b, max, note) { const i = h('input', { type: 'text', maxLength
 function draw() { if (last && last.s !== 'lobby') SCREENS[last.s]?.(last); else lobby(); }
 
 export function startPhone(code) {
-  let pid; try { pid = sessionStorage.getItem('hype-pid') || crypto.randomUUID(); sessionStorage.setItem('hype-pid', pid); } catch { pid = 'p' + Math.random(); }
+  // the player number is remembered per room, also in a new tab or after a restart of the browser
+  const key = 'pid-' + code; let pid = store.get(key); if (!pid) { pid = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); store.set(key, pid); }
   me.name = store.get('name') || ''; me.look = M.randomLook(); me.look.hat = 'party'; try { Object.assign(me.look, JSON.parse(store.get('look') || '{}')); } catch {}
   page(h('div', { class: 'grow' }, title('Connecting to the TV...'), h('p', {}, `Room ${code}`)));
   net = joinRoom(code, {
-    onState: s => { const was = state; state = s; if (s === 'noroom') page(h('div', { class: 'grow' }, title('Room not found'), h('p', {}, `No TV is showing the code ${code}. Scan the QR code again.`))); else if (was === 'open' && s !== 'open') { const d = app.querySelector('.top span:last-child'); if (d?.className === 'dot') d.textContent = 'Reconnecting...'; } else if (s === 'open') { const d = app.querySelector('.dot'); if (d) d.textContent = ''; } },
+    onState: s => {
+      state = s; runner?.zap();
+      if (s === 'noroom') return page(h('div', { class: 'grow' }, title('Room not found'), h('p', {}, `No TV is showing the code ${code}. Still looking... You can also scan the QR code again.`)));
+      const d = app.querySelector('.dot'); if (d) d.textContent = s === 'open' ? '' : 'Reconnecting...';
+    },
     onOpen: () => { send({ t: 'hi', pid }); if (step === 'ready' && inLobby) profile(true); },
     onMsg: m => {
+      if (m.t === 'full' && m.back?.length) return page(h('div', { class: 'grow' }, title('The game has started'), h('p', {}, 'Lost your connection? Tap your name to jump back in.'), h('div', { class: 'list' }, ...m.back.map(x => h('button', { onclick: () => send({ t: 'hi', pid, claim: x.id }) }, x.name)))));
       if (m.t === 'full') { net.stop(); return page(h('div', { class: 'grow' }, title('So close'), h('p', {}, m.why))); }
       if (m.t === 'vip') { const ch = role.on !== m.on || role.start !== m.start; role = m; if (ch && (last?.s === 'wait' || last?.s === 'lobby' && step === 'ready')) draw(); return; }
       if (m.t === 'ui') { if (m.s === 'lobby') { if (!inLobby) step = 'ready', profile(true); inLobby = true; const same = last?.s === 'lobby'; last = m; if (!same) lobby(); } else { stopCam(); inLobby = false; last = m; draw(); } }
     },
   });
-  navigator.wakeLock?.request('screen').catch(() => {}); document.addEventListener('pointerdown', () => navigator.wakeLock?.request('screen').catch(() => {}), { once: true });
+  keepAwake();
 }
 
 // Preview file only: try the avatar maker on the same screen. done(profile) is called at "I am ready!".

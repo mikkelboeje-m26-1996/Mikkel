@@ -3,7 +3,7 @@ import * as C from './content.js';
 import * as M from './models.js';
 import * as S from './scenes.js';
 import * as A from './audio.js';
-import { hostRoom } from './net.js';
+import { hostRoom, keepAwake } from './net.js';
 import qrcode from '../lib/qr.js';
 
 const { V } = S, params = new URLSearchParams(location.search), FAST = +params.get('fast') || 1;
@@ -28,11 +28,12 @@ const wait = (title, text = 'Look at the TV') => ['wait', { title, text }];
 function onMsg(c, m) {
   if (m.t === 'hi') {
     let p = players.find(x => x.id === m.pid);
+    if (!p && m.claim) { p = players.find(x => x.id === m.claim && !x.bot && !x.on); if (p) p.id = String(m.pid).slice(0, 40); }     // same person, new browser tab
     if (!p) {
-      if (phase !== 'lobby' || players.length >= MAX) return c.send({ t: 'full', why: phase === 'lobby' ? 'The room is full.' : 'The game has already started. Join the next one!' });
+      if (phase !== 'lobby' || players.length >= MAX) return c.send({ t: 'full', why: phase === 'lobby' ? 'The room is full.' : 'The game has already started. Join the next one!', back: phase === 'lobby' ? [] : players.filter(x => !x.bot && !x.on).map(x => ({ id: x.id, name: x.name })) });
       p = { id: String(m.pid).slice(0, 40), name: '', look: null, face: null, ready: false }; players.push(p); p.ui = { t: 'ui', s: 'lobby' };
     } else if (p.conn && p.conn !== c) { const o = p.conn; p.conn = null; o.pid = null; o.close(); }
-    p.conn = c; p.on = true; c.pid = p.id; c.send(p.ui); vip(); if (phase === 'lobby') lobbyDraw(); return;
+    p.conn = c; p.on = true; c.pid = p.id; c.send(p.ui); vip(); offline(); if (phase === 'lobby') lobbyDraw(); return;
   }
   const p = players.find(x => x.id === c.pid); if (!p) return;
   if (m.t === 'profile' && phase === 'lobby') {
@@ -43,7 +44,10 @@ function onMsg(c, m) {
   if (m.t === 'start') { if (p.id === vipId) startGame(); return; }
   inbox?.(p, m);
 }
-function onDrop(c) { const p = players.find(x => x.conn === c); if (!p) return; p.on = false; p.conn = null; p.holding = false; if (phase === 'lobby' && !p.ready) { players = players.filter(x => x !== p); lobbySpawn(p, true); } vip(); if (phase === 'lobby') lobbyDraw(); }
+// small note on the TV about phones that are gone for a moment
+const missing = document.createElement('div'); missing.className = 'missing slab'; missing.hidden = true; document.body.append(missing);
+function offline() { const l = phase === 'lobby' ? [] : players.filter(p => !p.bot && !p.on); missing.hidden = !l.length; missing.textContent = 'Reconnecting: ' + l.map(p => p.name).join(', '); }
+function onDrop(c) { const p = players.find(x => x.conn === c); if (!p) return; p.on = false; p.conn = null; p.holding = false; if (phase === 'lobby' && !p.ready) { players = players.filter(x => x !== p); lobbySpawn(p, true); } vip(); offline(); if (phase === 'lobby') lobbyDraw(); }
 function vip() { const v = players.find(p => !p.bot && p.on); vipId = v?.id; for (const p of players) if (p.conn?.open) p.conn.send({ t: 'vip', on: p === v, start: phase === 'lobby' && canStart() }); }
 
 // Wait for one valid answer from each player in ps. check(p, m) returns undefined to refuse.
@@ -442,7 +446,7 @@ export async function startTV() {
   // Browsers may block or pause sound. Any click or key wakes it up again.
   for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { if (!A.awake()) A.unlock(); });
   const hint = document.createElement('div'); hint.className = 'mute slab'; hint.textContent = 'Sound is off. Click the screen to turn it on.'; hint.hidden = true; document.body.append(hint); setInterval(() => { hint.hidden = A.awake(); }, 1500);
-  navigator.wakeLock?.request('screen').catch(() => {}); addEventListener('keydown', e => { if (e.key === 's' || e.key === 'Escape') skip(); });
+  keepAwake(); addEventListener('keydown', e => { if (e.key === 's' || e.key === 'Escape') skip(); });
   if (window.PREVIEW) netState = 'This is a preview, so phones cannot join here. Make your own avatar, add test players and watch a game.'; else hostRoom({ onReady: c => { roomCode = c; window.__room = c; if (phase === 'lobby') lobbyDraw(); }, onError: () => { netState = 'No connection, so phones cannot join yet. Trying again... You can still watch a game with test players.'; if (phase === 'lobby') lobbyDraw(); }, onMsg, onDrop });
   addEventListener('beforeunload', e => { if (phase === 'game' && players.some(p => !p.bot)) e.preventDefault(); });
   window.__g = { get players() { return players; }, get teams() { return teams; }, addBot, skip, start: () => startGame() };
