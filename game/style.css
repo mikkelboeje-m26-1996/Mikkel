@@ -40,7 +40,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-off
 .join .row button:first-child { flex: 1; }
 .dialog { position: absolute; left: 8%; right: 8%; bottom: 4%; padding: 1.3em 1.5em 1.2em; min-height: 7.4em; font-size: 1.35em; }
 .dialog .who { position: absolute; top: -1.15em; left: 1em; padding: .25em .7em; font-size: .95em; color: var(--ink); background: var(--amber); }
-.dialog.green .who { background: #6fc05a; } .dialog.purple .who { background: #dd86e8; } .dialog.pikpik .who { background: #ffe68a; } .dialog.birkir .who { background: var(--amber); }
+.dialog.green .who { background: #6fc05a; } .dialog.purple .who { background: #dd86e8; } .dialog.pikpik .who { background: #ffc398; } .dialog.birkir .who { background: #ffa566; }
 .dialog.birkir { background: #521f33; border-color: #a34a55 #24091a #24091a #a34a55; }
 .dialog p { font-size: 1.22em; }
 .banner { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); text-align: center; padding: .7em 1.4em; max-width: 86%; }

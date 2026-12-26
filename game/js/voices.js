@@ -1,19 +1,19 @@
 // Made automatically: which sound file belongs to which line. Lines without a file are read by the browser.
 export const CLIPS = {
  "green|HYPE HYPE!! Welcome to the NEW YEAR'S GAME! HYPE!": "v_00.mp3",
- "pikpik|Pik pik!": "v_01.mp3",
+ "pikpik|Piki piki!": "v_01.mp3",
  "purple|Listen up! A hole has been ripped open between our world and the Monster Dimension!": "v_02.mp3",
- "green|What was THAT?! Something crawled out. It is called PIK PIK! Tiny legs. One eye. Ten thousand volts.": "v_03.mp3",
- "pikpik|Pik pik! Pik pik!": "v_04.mp3",
+ "green|What was THAT?! Something crawled out. It is called PIKI PIKI! Tiny legs. Huge eyes. Ten thousand volts.": "v_03.mp3",
+ "pikpik|Piki piki! Piki piki!": "v_04.mp3",
  "purple|We have to catch it and seal the hole before midnight, or there IS no new year! Hype hype!": "v_05.mp3",
- "green|Find Pik Pik. Sneak up on it. But make sure it does NOT see you...": "v_06.mp3",
+ "green|Find Piki Piki. Sneak up on it. But make sure it does NOT see you...": "v_06.mp3",
  "purple|...or it drops a THUNDER right on your head! HYPE!": "v_07.mp3",
  "green|YES! Great work! HYPE!": "v_08.mp3",
  "purple|Now beat it in battle, so we can lock it inside a Catch Capsule!": "v_09.mp3",
- "pikpik|Pik pik pik!": "v_10.mp3",
+ "pikpik|Piki piki piki!": "v_10.mp3",
  "green|Hurry up! Midnight is coming! HYPE HYPE!": "v_11.mp3",
  "green|What the FUCK?! Hype?!": "v_12.mp3",
- "purple|What have you DONE? You were supposed to BEAT Pik Pik!": "v_13.mp3",
+ "purple|What have you DONE? You were supposed to BEAT Piki Piki!": "v_13.mp3",
  "green|This means the END OF THE WORLD! Hype hype hype HYPE!!": "v_14.mp3",
  "birkir|Hahahaha! Birkir birkir! How STUPID you all are!": "v_15.mp3",
  "birkir|I will ERASE this dimension, and bring every last one of my monsters here! Haha! BIRKIR BIRKIR!": "v_16.mp3",
@@ -76,10 +76,10 @@ export const CLIPS = {
  "birkir|BIRKIR BIRKIR! Crispy, ": "v_73.mp3",
  "birkir|Hahaha! Medium rare, ": "v_74.mp3",
  "birkir|BIRKIR BIRKIR!!": "v_75.mp3",
- "pikpik|Pik pik?": "v_76.mp3",
- "pikpik|Pik!": "v_77.mp3",
- "pikpik|PIK PIK!!": "v_78.mp3",
- "pikpik|Pik... pik...": "v_79.mp3"
+ "pikpik|Piki piki?": "v_76.mp3",
+ "pikpik|Piki!": "v_77.mp3",
+ "pikpik|PIKI PIKI!!": "v_78.mp3",
+ "pikpik|Piki... piki...": "v_79.mp3"
 };
 // Names recorded in Birkir's voice (sound/names)
-export const NAMES = "mikkel birkir niels albert anna emma ida freja sofie sofia laura clara karla josefine mathilde maja alma ella olivia nora agnes ellen victoria viktoria caroline karoline cecilie julie signe line louise camilla maria mette marie katrine kathrine trine stine sara sarah amalie nanna astrid liva laerke emilie emily isabella johanne rikke pernille christina kristina lea anne amanda andrea simone sidsel selma rosa silje mie michelle nadia natasja tanja tina pia hanne lone lene susanne charlotte helle birgitte kirsten inge bente karen gitte dorte ditte dea filippa smilla tilde asta vigga merle luna eva helene helena malene maiken majken mia nina sille thea vera frida frederikke benedikte bettina heidi janni jeanette lisa lise lotte sanne sandra sabrina rebecca rebekka zoe kiki william noah oscar oskar lucas lukas victor viktor malthe emil alfred carl karl valdemar august magnus frederik christian kristian mathias matias mads rasmus simon sebastian tobias jonas jacob jakob kasper casper jesper morten martin thomas soeren peter lars anders andreas henrik michael mikael daniel david alexander aleksander benjamin nikolaj nicolai nicolaj philip filip anton elias oliver marcus markus mark marius johan johannes jens jeppe joachim joakim jon john kim kenneth kevin klaus claus kristoffer christoffer christopher lasse laurits lauge troels steffen stefan patrick patrik ole per poul palle bo bjoern asger aksel axel arthur adam ali ahmed mohammed omar yusuf hassan bjarke brian dennis dan emanuel erik esben felix finn flemming frank gustav hans hjalte holger hugo ib jan jannik joergen julius kaj kaare knud leo liam loke louis max nico nicklas niklas otto philippe rene robert robin rune samuel silas sigurd storm sune sven svend theis theo theodor tim tom torben tore tristan troy ulrik uffe viggo villads vincent walther pixel turbo disco nugget bongo zorro mango rocket player".split(' ');
+export const NAMES = "mikkel piki pika birkir niels albert anna emma ida freja sofie sofia laura clara karla josefine mathilde maja alma ella olivia nora agnes ellen victoria viktoria caroline karoline cecilie julie signe line louise camilla maria mette marie katrine kathrine trine stine sara sarah amalie nanna astrid liva laerke emilie emily isabella johanne rikke pernille christina kristina lea anne amanda andrea simone sidsel selma rosa silje mie michelle nadia natasja tanja tina pia hanne lone lene susanne charlotte helle birgitte kirsten inge bente karen gitte dorte ditte dea filippa smilla tilde asta vigga merle luna eva helene helena malene maiken majken mia nina sille thea vera frida frederikke benedikte bettina heidi janni jeanette lisa lise lotte sanne sandra sabrina rebecca rebekka zoe kiki william noah oscar oskar lucas lukas victor viktor malthe emil alfred carl karl valdemar august magnus frederik christian kristian mathias matias mads rasmus simon sebastian tobias jonas jacob jakob kasper casper jesper morten martin thomas soeren peter lars anders andreas henrik michael mikael daniel david alexander aleksander benjamin nikolaj nicolai nicolaj philip filip anton elias oliver marcus markus mark marius johan johannes jens jeppe joachim joakim jon john kim kenneth kevin klaus claus kristoffer christoffer christopher lasse laurits lauge troels steffen stefan patrick patrik ole per poul palle bo bjoern asger aksel axel arthur adam ali ahmed mohammed omar yusuf hassan bjarke brian dennis dan emanuel erik esben felix finn flemming frank gustav hans hjalte holger hugo ib jan jannik joergen julius kaj kaare knud leo liam loke louis max nico nicklas niklas otto philippe rene robert robin rune samuel silas sigurd storm sune sven svend theis theo theodor tim tom torben tore tristan troy ulrik uffe viggo villads vincent walther pixel turbo disco nugget bongo zorro mango rocket player".split(' ');

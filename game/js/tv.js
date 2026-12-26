@@ -82,10 +82,10 @@ async function say(who, text, key = text, name = '') {
   await Promise.race([A.speak(text, who, FAST, key, name), new Promise(r => { wake.add(r); })]);
   clearInterval(iv); talker = null; d.remove(); await sleep(.15);
 }
-const lines = async (list, before) => { for (const [w, t] of list) { before?.(w); await say(w, t); if (w !== 'pikpik' && cast.pikpik && Math.random() < .5 && !cutting) { pik(cast.pikpik, pick(['Pik pik?', 'Pik!']), 3.4); await sleep(1.25); } } };
+const lines = async (list, before) => { for (const [w, t] of list) { before?.(w); await say(w, t); if (w !== 'pikpik' && cast.pikpik && Math.random() < .5 && !cutting) { pik(cast.pikpik, pick(['Piki piki?', 'Piki!']), 3.4); await sleep(1.25); } } };
 
-// Pik Pik says its name all the time, with a speech bubble
-function pik(o, t = 'Pik pik?', h = 3.2) { A.clip('pikpik', t); const b = S.label(o, t, { h, cls: 'bubble' }); setTimeout(() => b.remove(), 1000); }
+// Piki Piki says its name all the time, with a speech bubble
+function pik(o, t = 'Piki piki?', h = 3.2) { A.clip('pikpik', t); const b = S.label(o, t, { h, cls: 'bubble' }); setTimeout(() => b.remove(), 1000); }
 const place = (o, x, y, z, ry = 0, sc = 1) => { o.position.set(x, y, z); o.rotation.set(0, ry, 0); o.scale.setScalar(sc); S.scene().add(o); return o; };
 const fresh = p => p.obj = M.person(p.look, p.face, players.indexOf(p));
 const top = o => o.position.clone().add(V(0, (o.userData.height || 2.5) * o.scale.y, 0));
@@ -138,10 +138,10 @@ function storyScene(withZib, open = true) {
   S.camTo(V(0, 3.2, 9.5), V(0, 2, 0), 2, true); return loc;
 }
 const focus = w => { const x = w === 'green' ? -1 : w === 'purple' ? 1 : 0; S.camTo(V(x * 1.6, 2.7, 6.2), V(x * .8, 1.75, 0), 5); };
-async function openPortal(loc) {             // the sky rips open and Pik Pik jumps out
+async function openPortal(loc) {             // the sky rips open and Piki Piki jumps out
   const P = loc.portal, far = P.position.clone(); cast.look = true; S.camTo(V(0, 3.6, 8.2), V(0, 3.9, -6), 2.2); await sleep(.7); A.play(null); A.sfx.rip(); P.visible = true; P.scale.set(.02, .02, 1);
   S.effect(1.1 / FAST, k => { P.scale.set(.03 + Math.sin(k * 60) * .02, k, 1); S.shake(.25 + k * .5); }).then(() => { S.flash('#fff', .7); A.sfx.boom(); S.burst(far.clone().add(V(0, 0, 1)), ['#ffc52e', '#8f6be0', '#fff'], 46, 9, 4, .22, 1.5); S.effect(.8 / FAST, k => P.scale.set(1 + Math.sin(k * 9) * .22 * (1 - k) - (1 - k) ** 4, 1 + Math.sin(k * 7) * .1 * (1 - k), 1), () => P.scale.set(1, 1, 1)); });
-  await sleep(2.2); if (cutting) return; const Z = cast.pikpik = place(M.pikpik(), 0, 4, -8.7, 0, .05); S.effect(.6 / FAST, k => Z.scale.setScalar(.05 + k * .95)); await sleep(.7); await say('pikpik', 'Pik pik!'); await sleep(.3);
+  await sleep(2.2); if (cutting) return; const Z = cast.pikpik = place(M.pikpik(), 0, 4, -8.7, 0, .05); S.effect(.6 / FAST, k => Z.scale.setScalar(.05 + k * .95)); await sleep(.7); await say('pikpik', 'Piki piki!'); await sleep(.3);
   S.effect(1.3 / FAST, k => { Z.position.set(k * 15, 4 + Math.sin(k * Math.PI) * 3.4 - k * 3.6, -8.7 + k * 2); Z.rotation.y = k * 1.4; }, () => { S.scene().remove(Z); cast.pikpik = null; }); A.sfx.fall(); await sleep(1.3);
 }
 async function intro() {
@@ -158,17 +158,17 @@ async function redLight() {
   clear(); const n = players.length, loc = S.setScene(S.track(n, RUN_LENGTH)); S.camTo(V(0, 6.2, 11), V(0, .6, -6), 2, true);
   const Z = place(M.pikpik(), 0, 0, -RUN_LENGTH - .5, Math.PI, 2.5); let ang = Math.PI, want = Math.PI, alert = 0, redFor = 0, light = 'green', until = 0, now = 0, tease = 0, force = false, warned = false, chat = 2.5, caught = 0, reds = 0, beat = 0, shot = 'eye', scan = 0, scanTo = 0, scanAt = 0, zoomK = 0, judge = 0, look = 3, culprits = [], mark = null;
   players.forEach((p, i) => { place(fresh(p), (i - (n - 1) / 2) * 1.35, 0, 3, Math.PI, .9); Object.assign(p, { prog: 0, done: false, seen: false, home: undefined, holding: false, stun: 0, lock: false }); S.label(p.obj, p.name, { h: 2.3 }); });
-  const ban = el('banner slab low', '<div class="big">Red light, green light</div><p>Hold the button to run. Let go when Pik Pik turns around!</p>'), set = (c, a, b) => { ban.className = 'banner slab low ' + c; ban.innerHTML = `<div class="big">${a}</div><p>${b}</p>`; };
+  const ban = el('banner slab low', '<div class="big">Red light, green light</div><p>Hold the button to run. Let go when Piki Piki turns around!</p>'), set = (c, a, b) => { ban.className = 'banner slab low ' + c; ban.innerHTML = `<div class="big">${a}</div><p>${b}</p>`; };
   showAll('run'); let live = false, over; const finished = new Promise(r => over = r);
   inbox = (p, m) => { if (m.t === 'hold') { p.holding = !!m.on; p.lock = false; } };
   loc.update = (dt, t) => {
     dt *= Math.min(FAST, 1.2); loc.portal.userData.spin(t); ang += (want - ang) * Math.min(1, dt * 11); if (light === 'red' && live) { scanAt -= dt; if (scanAt < 0) { scanAt = .45 + Math.random() * .55; scanTo = scanTo > .1 ? -.35 - Math.random() * .45 : scanTo < -.1 && Math.random() < .3 ? 0 : .35 + Math.random() * .45; } } else scanTo = 0;
-    scan += (scanTo - scan) * Math.min(1, dt * 9); Z.userData.eye.rotation.y = scan * .55; Z.userData.eye.rotation.x = Math.sin(t * 1.7) * .08 * alert; Z.rotation.y = ang + scan * .6 + (light === 'green' ? Math.sin(tease) * .5 : 0); tease = Math.max(0, tease - dt * 5);
+    scan += (scanTo - scan) * Math.min(1, dt * 9); Z.userData.eyes.forEach(e => e.rotation.set(Math.sin(t * 1.7) * .08 * alert, scan * .7, 0)); Z.rotation.y = ang + scan * .6 + (light === 'green' ? Math.sin(tease) * .5 : 0); tease = Math.max(0, tease - dt * 5);
     alert += ((light === 'red' ? 1 : 0) - alert) * Math.min(1, dt * 10); M.animPik(Z, t, { alert, warn: warned && light === 'green' ? 1 : 0, talk: Math.max(0, chat - 2.2) }); caught = Math.max(0, caught - dt);
     if (live) {
       now += dt; chat -= dt;
-      if (chat < 0 && light === 'green' && !warned) { chat = 3; pik(Z, pick(['Pik pik?', 'Pik... pik...', 'Pik!']), 6.6); }
-      if (light === 'green' && !warned && until - now < 1.15) { warned = true; A.play(null); A.sfx.warn(); set('warn', 'Careful...', 'Pik Pik is about to turn around!'); }
+      if (chat < 0 && light === 'green' && !warned) { chat = 3; pik(Z, pick(['Piki piki?', 'Piki... piki...', 'Piki!']), 6.6); }
+      if (light === 'green' && !warned && until - now < 1.15) { warned = true; A.play(null); A.sfx.warn(); set('warn', 'Careful...', 'Piki Piki is about to turn around!'); }
       // green -> red (it LOOKS, and remembers who moved) -> judge (it names them, THEN the thunder falls) -> green
       if (light === 'green' && now > until) {
         light = 'red'; warned = false; want = 0; redFor = 0; judge = 0; beat = .5; look = 2.8 + Math.random() * 1.1; culprits = []; A.sfx.turn(); A.play(null); A.sfx.tense(); set('stop', 'FREEZE!', pick(['It is looking for you...', 'Do not even blink...', 'Who moved?']));
@@ -176,7 +176,7 @@ async function redLight() {
         judge = 1; const who = culprits = players.filter(p => p.seen && !p.done);
         if (!who.length) { until = now + 1; set('go', 'Nobody moved...', 'Lucky you'); }
         else {
-          const names = who.map(p => p.name); set('stop', `${esc(names.length > 3 ? names.length + ' players' : names.join(' and '))} moved!`, 'Pik Pik saw everything'); pik(Z, 'PIK PIK!!', 6.6); A.sfx.siren(); caught = 99;
+          const names = who.map(p => p.name); set('stop', `${esc(names.length > 3 ? names.length + ' players' : names.join(' and '))} moved!`, 'Piki Piki saw everything'); pik(Z, 'PIKI PIKI!!', 6.6); A.sfx.siren(); caught = 99;
           until = now + 1.3 + who.length * .4 + 1.7; mark = { at: now + 1.3, list: [...who] };
         }
       } else if (light === 'red' && judge && now > until) {
@@ -211,7 +211,7 @@ async function redLight() {
   await sleep(3.5); for (const c of ['3', '2', '1']) { set('', c, 'Get ready'); A.sfx.blip(); await sleep(.8); }
   live = true; until = 3; A.play('run'); set('go', 'RUN!', 'It is not looking...');
   const late = setTimeout(() => { canSkip = true; vip(); const f = () => { force = true; }; wake.add(f); }, 150000 / FAST);
-  await finished; clearTimeout(late); canSkip = cutting = false; wake.clear(); vip(); inbox = null; A.play(null); A.sfx.win(); set('go', 'Everybody made it!', 'Pik Pik is cornered'); light = 'red'; want = 0; await sleep(3);
+  await finished; clearTimeout(late); canSkip = cutting = false; wake.clear(); vip(); inbox = null; A.play(null); A.sfx.win(); set('go', 'Everybody made it!', 'Piki Piki is cornered'); light = 'red'; want = 0; await sleep(3);
 }
 async function interlude() { showAll(...wait('Hype!', 'The show is on the TV')); storyScene(); await cutscene(async () => { await sleep(.5); await lines(C.AFTER_RUN, focus); }); }
 
@@ -221,7 +221,7 @@ async function battle() {
   players.forEach((p, i) => { const cols = Math.ceil(n / 2), row = i / cols | 0, c = i % cols - (Math.min(cols, n - row * cols) - 1) / 2; place(fresh(p), -3.6 + c * 1.15 + row * .5, .28, 2 + row * 2 + c * .55, 2.45, .85); p.hp = 100; p.act = 'idle'; p.tag = S.label(p.obj, p.name, { h: 2.4 }); p.tag.insertAdjacentHTML('beforeend', '<i><b></b></i>'); });
   loc.update = (dt, t) => { hop = Math.max(0, hop - dt * 3); Z.position.y = .3 + Math.sin(hop * Math.PI) * 1.1; M.animPik(Z, t, { alert }); players.forEach(p => M.pose(p.obj, p.act, t)); };
   S.camTo(V(-9, 5.6, 11.5), V(.6, 1.6, -1), 2, true);
-  const hp = el('hp slab', '<span>PIK PIK</span><i><b></b></i>'), bar = hp.querySelector('b'), ban = el('banner slab', '<div class="big">Beat Pik Pik!</div><p>Fire the attack on your phone</p>'); ban.style.left = '30%';
+  const hp = el('hp slab', '<span>PIKI PIKI</span><i><b></b></i>'), bar = hp.querySelector('b'), ban = el('banner slab', '<div class="big">Beat Piki Piki!</div><p>Fire the attack on your phone</p>'); ban.style.left = '30%';
   let zhp = 100; const setZ = v => { zhp = v; bar.style.width = v + '%'; bar.style.background = v < 25 ? '#e0452c' : v < 55 ? '#ffc52e' : '#69c24a'; }, setP = (p, v) => { p.hp = v; const b = p.tag.querySelector('b'); b.style.width = v + '%'; b.style.background = v < 30 ? '#e0452c' : '#69c24a'; };
   const mouth = () => Z.position.clone().add(V(-.4, 1.8, .6)), plan = [[68, 72], [36, 41], [4, 12]];
   await sleep(2);
@@ -234,15 +234,15 @@ async function battle() {
       const p = players[i]; p.act = 'attack'; ban.innerHTML = `<div class="big">${p.atk[0]}</div><p>${esc(p.name)} attacks</p>`; const a = top(p.obj), c = S.CONF[i % 6];
       S.effect(.35 / FAST, k => { if (k < 1) S.burst(a.clone().lerp(mouth(), k), [c], 2, 1, 0, .2, .3); }).then(() => { A.sfx.hit(); S.burst(mouth(), [c, '#fff'], 14, 4); S.shake(.25); setZ(from + (to - from) * (i + 1) / n); p.act = 'idle'; }); await sleep(Math.max(.35, 3.2 / n));
     }
-    if (r < 3) pik(Z, pick(['Pik!', 'Pik pik?']), 4); await sleep(.9);
+    if (r < 3) pik(Z, pick(['Piki!', 'Piki piki?']), 4); await sleep(.9);
     if (r === 3) {                       // ...and here comes the unfair part
       ban.innerHTML = '<div class="big">...wait. What is it doing?</div>'; alert = 1; A.play(null); await sleep(1.6); A.sfx.evolve(); S.shake(.6);
-      for (let h = 1; h <= 100; h += 9) { setZ(h); S.burst(mouth(), ['#8f6be0', '#ffe680'], 4, 3); await sleep(.12); } setZ(100); ban.innerHTML = '<div class="big">PIK PIK used MEGA THUNDER!</div><p>It fully healed. That is so unfair.</p>'; await sleep(1.6);
-    } else { ban.innerHTML = '<div class="big">PIK PIK used THUNDER!</div>'; alert = 1; await sleep(.8); }
-    hop = 1; pik(Z, 'PIK PIK!!', 4); A.sfx.zap(); S.flash('#ffe680', .5); S.shake(1.3); players.forEach(p => { S.bolt(mouth(), top(p.obj)); setP(p, r === 3 ? 0 : Math.max(5, plan[r][1] + rnd(9) - 4)); if (r === 3) p.act = 'fallen'; });
+      for (let h = 1; h <= 100; h += 9) { setZ(h); S.burst(mouth(), ['#8f6be0', '#ffe680'], 4, 3); await sleep(.12); } setZ(100); ban.innerHTML = '<div class="big">PIKI PIKI used MEGA THUNDER!</div><p>It fully healed. That is so unfair.</p>'; await sleep(1.6);
+    } else { ban.innerHTML = '<div class="big">PIKI PIKI used THUNDER!</div>'; alert = 1; await sleep(.8); }
+    hop = 1; pik(Z, 'PIKI PIKI!!', 4); A.sfx.zap(); S.flash('#ffe680', .5); S.shake(1.3); players.forEach(p => { S.bolt(mouth(), top(p.obj)); setP(p, r === 3 ? 0 : Math.max(5, plan[r][1] + rnd(9) - 4)); if (r === 3) p.act = 'fallen'; });
     await sleep(1.6); if (r < 3) alert = 0;
   }
-  ban.innerHTML = '<div class="big">Everybody fainted</div><p>Pik Pik wins</p>'; showAll(...wait('You fainted', 'That went badly')); await sleep(3);
+  ban.innerHTML = '<div class="big">Everybody fainted</div><p>Piki Piki wins</p>'; showAll(...wait('You fainted', 'That went badly')); await sleep(3);
 }
 
 // ---------- the evolution ----------

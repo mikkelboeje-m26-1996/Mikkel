@@ -1,26 +1,26 @@
 // Everything that is said or asked in the game. Edit freely. {n} = the player's name.
-export const HOSTS = { green: 'HYPEMAN NIELS', purple: 'HYPEMAN ALBERT', pikpik: 'PIK PIK', birkir: 'BIRKIR BIRKIR' };
+export const HOSTS = { green: 'HYPEMAN NIELS', purple: 'HYPEMAN ALBERT', pikpik: 'PIKI PIKI', birkir: 'BIRKIR BIRKIR' };
 
 export const INTRO = [
   ['green', "HYPE HYPE!! Welcome to the NEW YEAR'S GAME! HYPE!"],
-  ['pikpik', 'Pik pik!'],
+  ['pikpik', 'Piki piki!'],
   ['purple', 'Listen up! A hole has been ripped open between our world and the Monster Dimension!'],
-  ['green', 'What was THAT?! Something crawled out. It is called PIK PIK! Tiny legs. One eye. Ten thousand volts.'],
-  ['pikpik', 'Pik pik! Pik pik!'],
+  ['green', 'What was THAT?! Something crawled out. It is called PIKI PIKI! Tiny legs. Huge eyes. Ten thousand volts.'],
+  ['pikpik', 'Piki piki! Piki piki!'],
   ['purple', 'We have to catch it and seal the hole before midnight, or there IS no new year! Hype hype!'],
-  ['green', 'Find Pik Pik. Sneak up on it. But make sure it does NOT see you...'],
+  ['green', 'Find Piki Piki. Sneak up on it. But make sure it does NOT see you...'],
   ['purple', '...or it drops a THUNDER right on your head! HYPE!'],
 ];
 export const AFTER_RUN = [
   ['green', 'YES! Great work! HYPE!'],
   ['purple', 'Now beat it in battle, so we can lock it inside a Catch Capsule!'],
-  ['pikpik', 'Pik pik pik!'],
+  ['pikpik', 'Piki piki piki!'],
   ['green', 'Hurry up! Midnight is coming! HYPE HYPE!'],
 ];
 export const AFTER_LOSS = [
   ['green', 'What the FUCK?! Hype?!'],
-  ['purple', 'What have you DONE? You were supposed to BEAT Pik Pik!'],
-  ['pikpik', 'Pik pik!'],
+  ['purple', 'What have you DONE? You were supposed to BEAT Piki Piki!'],
+  ['pikpik', 'Piki piki!'],
   ['green', 'This means the END OF THE WORLD! Hype hype hype HYPE!!'],
 ];
 export const BIRKIR_SPEECH = [
