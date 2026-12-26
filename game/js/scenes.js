@@ -9,7 +9,8 @@ export const cam = new T.PerspectiveCamera(45, 16 / 9, .1, 200);
 const goal = { p: V(0, 3, 10), l: V(0, 1, 0), k: 4 }, look = V(0, 1, 0);
 const LINES = 300;                                   // internal picture height in pixels. Lower = chunkier.
 
-function size() { const a = innerWidth / innerHeight; renderer.setSize(Math.round(LINES * a), LINES, false); cam.aspect = a; cam.updateProjectionMatrix(); }
+function size() { const a = innerWidth / innerHeight; renderer.setSize(Math.round(LINES * a), LINES, false); cam.aspect = a; cam.fov = 2 * Math.atan(Math.tan(Math.PI / 8) * Math.max(1, 16 / 9 / a)) * 180 / Math.PI; cam.updateProjectionMatrix(); }   // narrower screens see more height, never less width
+export const tanV = () => Math.tan(cam.fov * Math.PI / 360);
 export function init() { renderer = new T.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: false }); renderer.setPixelRatio(1); size(); addEventListener('resize', size); }
 
 export function setScene(s) {

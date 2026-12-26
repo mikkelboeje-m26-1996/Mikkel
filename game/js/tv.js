@@ -76,8 +76,8 @@ const sleep = s => cutting ? Promise.resolve() : new Promise(r => { const f = ()
 async function cutscene(fn) { cutting = false; canSkip = true; vip(); const b = el('off', '<button class="alt">Skip</button>'); b.firstChild.onclick = skip; await fn(); canSkip = cutting = false; b.remove(); vip(); }
 let talker = null, cast = {};
 async function say(who, text, key = text, name = '') {
-  if (cutting) return; ui.querySelector('.dialog')?.remove();
-  const d = el('dialog slab ' + who, `<span class="who">${C.HOSTS[who]}</span><p></p>`), p = d.lastChild; talker = who;
+  if (cutting) return; ui.querySelector('.hx-say')?.remove();
+  const d = el('hx-say slab ' + who, `<span class="who">${C.HOSTS[who]}</span><p></p>`), p = d.lastChild; talker = who;
   let i = 0; const iv = setInterval(() => { i += 2; p.innerHTML = esc(text.slice(0, i)); if (name) p.innerHTML = p.innerHTML.replace(esc(name), () => `<b class="nm">${esc(name)}</b>`); if (i % 6 === 0) A.sfx.tick(); if (i >= text.length) clearInterval(iv); }, 30);
   await Promise.race([A.speak(text, who, FAST, key, name), new Promise(r => { wake.add(r); })]);
   clearInterval(iv); talker = null; d.remove(); await sleep(.15);
@@ -158,7 +158,7 @@ async function redLight() {
   clear(); const n = players.length, loc = S.setScene(S.track(n, RUN_LENGTH)); S.camTo(V(0, 6.2, 11), V(0, .6, -6), 2, true);
   const Z = place(M.pikpik(), 0, 0, -RUN_LENGTH - .5, Math.PI, 2.5); let ang = Math.PI, want = Math.PI, alert = 0, redFor = 0, light = 'green', until = 0, now = 0, tease = 0, force = false, warned = false, chat = 2.5, caught = 0, reds = 0, beat = 0, shot = 'eye', scan = 0, scanTo = 0, scanAt = 0, zoomK = 0, judge = 0, look = 3, culprits = [], mark = null;
   players.forEach((p, i) => { place(fresh(p), (i - (n - 1) / 2) * 1.35, 0, 3, Math.PI, .9); Object.assign(p, { prog: 0, done: false, seen: false, home: undefined, holding: false, stun: 0, lock: false }); S.label(p.obj, p.name, { h: 2.3 }); });
-  const ban = el('banner slab low', '<div class="big">Red light, green light</div><p>Hold the button to run. Let go when Piki Piki turns around!</p>'), set = (c, a, b) => { ban.className = 'banner slab low ' + c; ban.innerHTML = `<div class="big">${a}</div><p>${b}</p>`; };
+  const ban = el('hx-banner slab low', '<div class="big">Red light, green light</div><p>Hold the button to run. Let go when Piki Piki turns around!</p>'), set = (c, a, b) => { ban.className = 'hx-banner slab low ' + c; ban.innerHTML = `<div class="big">${a}</div><p>${b}</p>`; };
   showAll('run'); let live = false, over; const finished = new Promise(r => over = r);
   inbox = (p, m) => { if (m.t === 'hold') { p.holding = !!m.on; p.lock = false; } };
   loc.update = (dt, t) => {
@@ -221,7 +221,7 @@ async function battle() {
   players.forEach((p, i) => { const cols = Math.ceil(n / 2), row = i / cols | 0, c = i % cols - (Math.min(cols, n - row * cols) - 1) / 2; place(fresh(p), -3.6 + c * 1.15 + row * .5, .28, 2 + row * 2 + c * .55, 2.45, .85); p.hp = 100; p.act = 'idle'; p.tag = S.label(p.obj, p.name, { h: 2.4 }); p.tag.insertAdjacentHTML('beforeend', '<i><b></b></i>'); });
   loc.update = (dt, t) => { hop = Math.max(0, hop - dt * 3); Z.position.y = .3 + Math.sin(hop * Math.PI) * 1.1; M.animPik(Z, t, { alert }); players.forEach(p => M.pose(p.obj, p.act, t)); };
   S.camTo(V(-9, 5.6, 11.5), V(.6, 1.6, -1), 2, true);
-  const hp = el('hp slab', '<span>PIKI PIKI</span><i><b></b></i>'), bar = hp.querySelector('b'), ban = el('banner slab', '<div class="big">Beat Piki Piki!</div><p>Fire the attack on your phone</p>'); ban.style.left = '30%';
+  const hp = el('hp slab', '<span>PIKI PIKI</span><i><b></b></i>'), bar = hp.querySelector('b'), ban = el('hx-banner slab', '<div class="big">Beat Piki Piki!</div><p>Fire the attack on your phone</p>'); ban.style.left = '30%';
   let zhp = 100; const setZ = v => { zhp = v; bar.style.width = v + '%'; bar.style.background = v < 25 ? '#e0452c' : v < 55 ? '#ffc52e' : '#69c24a'; }, setP = (p, v) => { p.hp = v; const b = p.tag.querySelector('b'); b.style.width = v + '%'; b.style.background = v < 30 ? '#e0452c' : '#69c24a'; };
   const mouth = () => Z.position.clone().add(V(-.4, 1.8, .6)), plan = [[68, 72], [36, 41], [4, 12]];
   await sleep(2);
@@ -257,7 +257,7 @@ async function evolution() {
     S.camTo(V(0, 3.4, 11), V(0, 3, 0), 3); await sleep(1); cast.roar = 1; A.sfx.zap(); S.flash('#ffe680', .7); S.shake(2);
     for (const k of ['green', 'purple']) { const o = cast[k], a = o.position.clone(), s = k === 'green' ? -1 : 1; S.bolt(V(0, 4.5, -2.5), top(o)); o.fly = true; M.tint(o, '#5a4a10'); setTimeout(() => A.hostScream(k), k === 'green' ? 80 : 320);
       S.effect(2.6 / FAST, t => { const e = t * t; o.position.set(a.x + s * e * 9, a.y + t * 17, a.z - e * 45); o.rotation.z = t * 22; M.pose(o, 'flail', t * 2.6); o.scale.setScalar(1 - t * .75); }).then(() => { S.burst(o.position.clone(), ['#fff', '#ffe680'], 20, 9, 0, .5, .9); o.visible = false; A.sfx.star(); }); }
-    A.sfx.fall(); const w = el('banner slab', '<div class="big">"HYYYYYYYPE...!"</div>'); S.camTo(V(0, 3, 11), V(0, 8, -8), 1.5); await sleep(3.8); w.remove(); cast.roar = 0;
+    A.sfx.fall(); const w = el('hx-banner slab', '<div class="big">"HYYYYYYYPE...!"</div>'); S.camTo(V(0, 3, 11), V(0, 8, -8), 1.5); await sleep(3.8); w.remove(); cast.roar = 0;
   });
   if (cast.pikpik) { S.scene().remove(cast.pikpik); cast.pikpik = null; } if (!cast.birkir) cast.birkir = place(M.birkir(), 0, .5, -3.4, 0, 1.15); cast.green.visible = cast.purple.visible = false; cast.roar = 0; cast.panic = true;
   await cutscene(async () => { S.camTo(V(0, 2.6, 5), V(0, 3, -3), 3); await sleep(.6); await lines(C.BIRKIR_SPEECH); });
@@ -267,7 +267,7 @@ async function evolution() {
 let teams = [];
 async function pairUp() {
   A.play('pair'); clear(); S.camTo(V(0, 5, 14), V(0, 3, -2), 1); cast.panic = false; teams = []; const odd = players.length % 2;
-  const card = el('card slab', `<h2>Choose your partner</h2><p>If your partner is not here, pick someone you know well.</p><p>You may NOT sit next to each other!</p>${odd ? '<p>You are an odd number, so one team gets three players.</p>' : ''}<div class="teams"></div>`), want = new Map();
+  const card = el('hx-card slab', `<h2>Choose your partner</h2><p>If your partner is not here, pick someone you know well.</p><p>You may NOT sit next to each other!</p>${odd ? '<p>You are an odd number, so one team gets three players.</p>' : ''}<div class="teams"></div>`), want = new Map();
   const free = () => players.filter(p => !p.team); players.forEach(p => p.team = null);
   const draw = () => card.querySelector('.teams').innerHTML = teams.map(t => `<div>${t.m.map(p => esc(p.name)).join(' + ')}</div>`).join('');
   const refresh = () => { draw(); const f = free(); for (const p of f) if (f.length === 1) show(p, 'pick', { title: C.CAPTIONS.left, list: teams.map((t, i) => ({ id: 't' + i, name: t.m.map(x => x.name).join(' + '), bot: true })) }); else show(p, 'pick', { title: 'Who is your partner?', mine: want.get(p)?.id, list: f.filter(x => x !== p).map(x => ({ id: x.id, name: x.name, wants: want.get(x) === p, bot: x.bot && p.bot })) }); };
@@ -298,7 +298,7 @@ const hangY = l => [-1.5, 4.7, 7.3][l], alive = () => teams.filter(t => t.lives 
 async function lava() {
   clear(); const out = []; let x = 0; for (const t of teams) { t.w = t.m.length * 1.25; t.x = x + t.w / 2; x += t.w + 1.1; } const W = x - 1.1; teams.forEach(t => t.x -= W / 2);
   const loc = S.setScene(S.cavern(W)), B = place(M.birkir(), 0, 1.4, -7, 0, 1.25); let roar = 0, jump = 0, taken = false, stageX = null; const wire = M.mat('#b9b4c8');
-  const dist = () => Math.max(13.2, (W / 2 + 1.6) / (.414 * S.cam.aspect)), wide = (cut) => S.camTo(V(0, 5.8, dist()), V(0, 5.5, 0), 2, cut), near = (t, panel = .23) => { const d = panel > .3 ? 12.3 : 9.4, H = .828 * d, c = t.ty + .4 + .18 * H - (.5 - panel) * H; S.camTo(V(t.x, Math.max(3.4, c * .9), d), V(t.x, c, 0), 2.5); }      // leaves room for the arrow between the question box and the pair
+  const dist = () => Math.max(13.2, (W / 2 + 1.6) / (S.tanV() * S.cam.aspect)), wide = (cut) => S.camTo(V(0, 5.8, dist()), V(0, 5.5, 0), 2, cut), near = (t, panel = .23) => { const d = panel > .3 ? 12.3 : 9.4, H = 2 * S.tanV() * d, c = t.ty + .4 + .18 * H - (.5 - panel) * H; S.camTo(V(t.x, Math.max(3.4, c * .9), d), V(t.x, c, 0), 2.5); }      // leaves room for the arrow between the question box and the pair
  ;
   const { Mesh, CylinderGeometry, Group } = await import('../lib/three.js');
   for (const t of teams) {
@@ -316,10 +316,10 @@ async function lava() {
     for (const m of teams) { m.y += (m.ty - m.y) * Math.min(1, dt * (m.gone ? 3.2 : 2.2)); m.m.forEach((p, i) => { const s = Math.sin(t * 1.4 + i + m.x) * .06; p.rig.position.set(p.hx + s * 2, m.y, 0); p.rig.rotation.z = Math.PI + s; p.rig.visible = m.y > -1.2; M.pose(p.obj, m.gone || m.shock ? 'flail' : 'hang', t); const L = Math.max(.01, 8.5 - m.y); p.rope.visible = !m.gone; p.rope.scale.y = L; p.rope.position.set(p.hx + s, m.y + L / 2, 0); }); }
   };
   wide(true); showAll(...wait('Hang in there', 'Literally'));
-  await cutscene(async () => { await sleep(1); S.camTo(V(0, 4, 3), V(0, 4, -7), 2); await lines(C.LAVA_SPEECH); wide(); if (cutting) return; const c = el('card slab', `<h2>The rules</h2><ol>${C.RULES.map(r => `<li>${r}</li>`).join('')}</ol>`); await sleep(.8);
+  await cutscene(async () => { await sleep(1); S.camTo(V(0, 4, 3), V(0, 4, -7), 2); await lines(C.LAVA_SPEECH); wide(); if (cutting) return; const c = el('hx-card slab', `<h2>The rules</h2><ol>${C.RULES.map(r => `<li>${r}</li>`).join('')}</ol>`); await sleep(.8);
     for (const [i, li] of [...c.querySelectorAll('li')].entries()) { if (cutting) break; li.classList.add('now'); await Promise.race([A.speak(C.RULES[i], 'text', FAST), new Promise(r => wake.add(r))]); li.classList.remove('now'); await sleep(.35); }     // same voice as the questions
     await sleep(2.5); c.remove(); });
-  ui.querySelector('.card')?.remove();
+  ui.querySelector('.hx-card')?.remove();
   const board = el('score' + (teams.length > 4 ? ' many' : '')), draw = cur => board.innerHTML = teams.map(t => `<div class="slab ${t === cur ? 'turn' : ''} ${t.lives ? '' : 'out'}"><b>${esc(t.name)}</b>${t.lives ? t.lives + (t.lives > 1 ? ' lives' : ' life') + ', ' : ''}${t.coins} coins</div>`).join(''); draw();
   const panel = html => { ui.querySelector('.quiz')?.remove(); return el('quiz slab', html); };
   async function lose(t, why) {
@@ -419,7 +419,7 @@ async function ending(rank) {
   }));
   rank.slice(0, 3).forEach((t, r) => S.label(t.m[t.m.length >> 1].obj, `${r + 1}. ${t.name}`, { h: 3, cls: 'team' }));
   loc.update = (dt, t) => { if (S.fireworks(t, 12, 7, -14)) A.sfx.firework(); if (t - party > .5 || t < party) { party = t; S.burst(V((Math.random() - .5) * 9, 8, 0), S.CONF, 12, 2, 2.4, .12, 2.6); } for (const k of ['green', 'purple']) M.pose(cast[k], cast.sick === k ? 'sneeze' : talker === k ? 'talk' : 'clap', t); rank.forEach((x, r) => x.m.forEach(p => M.pose(p.obj, r === 0 ? 'win' : r < 3 ? 'clap' : 'idle', t))); };
-  S.camTo(V(0, 2.4, 6), V(0, 2.8, 0), 1.2, true); S.camTo(V(2.9, 4, 15.2), V(2.9, 2.7, 0), 1.3); A.sfx.win(); el('podium', '<div class="title">Happy New Year!</div>');
+  S.camTo(V(0, 2.4, 6), V(0, 2.8, 0), 1.2, true); S.camTo(V(2.7, 4.1, 16.4), V(2.7, 2.7, 0), 1.3); A.sfx.win(); el('podium', '<div class="title">Happy New Year!</div>');
   el('results slab', `<h2>Results</h2><ol>${rank.map(t => `<li><b>${esc(t.name)}</b><span>${t.m.map(p => esc(p.name)).join(', ')}</span></li>`).join('')}</ol>`);
   rank.forEach((t, r) => t.m.forEach(p => show(p, ...wait(r ? `You came in as number ${r + 1}` : 'YOU WIN!', 'Happy New Year!'))));
   await sleep(3); await cutscene(async () => { cast.sick = 'purple'; A.sfx.sneeze(); await sleep(2); cast.sick = null; await lines(C.ENDING.map(([w, t]) => [w, t.replace('{w}', () => rank[0].name)])); });
