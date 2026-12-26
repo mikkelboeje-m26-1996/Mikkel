@@ -65,13 +65,23 @@ const profile = r => send({ t: 'profile', name: me.name, look: me.look, face: me
 function ready() { page(h('div', { class: 'grow' }, title('You are in!'), h('p', {}, 'Look for yourself on the TV. The game starts when everybody is ready.'), role.on ? h('button', { class: 'wide', disabled: !role.start, onclick: () => send({ t: 'start' }) }, role.start ? 'Start the game' : 'Waiting for the others') : null, h('button', { class: 'wide alt', onclick: () => { step = 'avatar'; profile(false); lobby(); } }, 'Change my avatar'))); }
 
 // ---------- controller ----------
+let runner = null;
 const SCREENS = {
   wait: d => { if (d.quake) quake(d.quake); page(h('div', { class: 'grow' }, title(d.title), h('p', {}, d.text))); },
   run: d => {
-    const b = h('button', { class: 'huge go' }, 'HOLD TO RUN'); let on = false; const set = v => { if (v === on) return; on = v; b.classList.toggle('on', v); b.textContent = v ? 'RUNNING' : 'HOLD TO RUN'; send({ t: 'hold', on: v }); if (v) buzz(15); };
-    b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} set(true); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => set(false); b.oncontextmenu = e => e.preventDefault();
-    if (d.zap) buzz([200, 60, 300]); page(title(d.zap ? 'THUNDER! You were thrown back. Press again to run.' : 'Eyes on the TV'), b);
+    if (d.zap) buzz([200, 60, 300]);
+    if (runner) return runner.zap(d.zap);                       // same button, same finger: never swap it while somebody is pressing
+    const b = h('button', { class: 'huge go' }), t = title('Eyes on the TV'); let held = false, label = '', stunned = 0;
+    const draw = () => { const now = Date.now(), l = state !== 'open' ? 'RECONNECTING...' : now < stunned ? 'ZAPPED!' : held ? 'RUNNING' : 'HOLD TO RUN'; if (l !== label) { label = l; b.textContent = l; b.classList.toggle('on', l === 'RUNNING'); t.textContent = l === 'ZAPPED!' ? 'THUNDER! You were thrown back.' : 'Eyes on the TV'; } };
+    const tell = () => send({ t: 'hold', on: held }), set = v => { if (v === held) return; held = v; if (v) buzz(15); tell(); draw(); };
+    const touch = e => { e.preventDefault(); set(e.targetTouches.length > 0); }, up = () => set(false), hide = () => { if (document.hidden) set(false); };
+    for (const k of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) b.addEventListener(k, touch, { passive: false });
+    b.onmousedown = e => { e.preventDefault(); set(true); }; addEventListener('mouseup', up); document.addEventListener('visibilitychange', hide); b.oncontextmenu = e => e.preventDefault();
+    page(t, b); document.body.classList.add('still'); const beat = setInterval(() => { tell(); draw(); }, 150);      // repeats the truth 7 times a second, so a lost message heals itself
+    runner = { zap: z => { if (z) stunned = Date.now() + 1700; draw(); } }; stopPrev = () => { clearInterval(beat); removeEventListener('mouseup', up); document.removeEventListener('visibilitychange', hide); document.body.classList.remove('still'); runner = null; send({ t: 'hold', on: false }); };
+    runner.zap(d.zap);
   },
+
   attack: d => { const b = h('button', { class: 'huge zap', onclick: () => { b.disabled = true; buzz(60); send({ v: 1 }); } }, 'FIRE!'); page(title(d.name), h('p', {}, d.desc), b); },
   lever: d => { const b = h('button', { class: 'huge zap', onclick: () => { b.disabled = true; buzz([30, 40, 30]); send({ v: 1 }); } }, 'PULL THE LEVER'); page(title('Your turn'), h('p', {}, d.left === 1 ? 'One fuse left. Good luck with that.' : `${d.left} fuses left. One is live.`), b); },
   pick: d => page(title(d.title), h('p', {}, 'You may not sit next to each other.'), h('div', { class: 'list' }, ...d.list.map(x => h('button', { class: d.mine === x.id ? 'on' : x.wants ? '' : 'alt', onclick: () => send({ v: x.id }) }, x.name, h('small', {}, x.wants ? 'wants you!' : d.mine === x.id ? 'asked' : ''))))),

@@ -30,7 +30,7 @@ export function joinRoom(code, { onOpen, onMsg, onState }) {
   const go = () => {
     if (dead) return; clearTimeout(timer); try { peer?.destroy(); } catch {}
     onState('connecting'); last = Date.now(); const mine = peer = new Peer(opts);
-    const retry = why => { if (mine !== peer || dead) return; onState(why); clearTimeout(timer); timer = setTimeout(go, 2000); };
+    const retry = why => { if (mine !== peer || dead) return; onState(why); clearTimeout(timer); timer = setTimeout(go, 700); };
     peer.on('open', () => {
       const c = conn = mine.connect(PRE + code, { reliable: true });
       c.on('open', () => { last = Date.now(); onState('open'); onOpen(); });
@@ -40,7 +40,7 @@ export function joinRoom(code, { onOpen, onMsg, onState }) {
     peer.on('error', e => retry(e.type === 'peer-unavailable' ? 'noroom' : 'lost'));
   };
   go();
-  setInterval(() => { if (conn?.open) conn.send({ t: 'ping' }); if (Date.now() - last > 12000) go(); }, 3000);
+  setInterval(() => { if (conn?.open) conn.send({ t: 'ping' }); if (Date.now() - last > (conn?.open ? 6000 : 15000)) go(); }, 1500);     // notices a dead connection quickly
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !conn?.open) go(); });
   return { send: m => { if (conn?.open) conn.send(m); }, stop: () => { dead = true; peer?.destroy(); } };
 }

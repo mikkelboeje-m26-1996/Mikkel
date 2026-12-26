@@ -106,3 +106,5 @@ button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-off
 .phone.hit { background: #8f1626; } .quake { animation: quake .09s linear infinite; }
 @keyframes quake { 0% { transform: translate(9px, -7px) rotate(1.2deg); } 25% { transform: translate(-10px, 5px) rotate(-1.4deg); } 50% { transform: translate(7px, 9px) rotate(.8deg); } 75% { transform: translate(-8px, -8px) rotate(-1deg); } 100% { transform: translate(6px, 4px) rotate(1.3deg); } }
 @media (prefers-reduced-motion: reduce) { .quake { animation: none; } }
+.phone.still { overflow: hidden; position: fixed; inset: 0; width: 100%; touch-action: none; overscroll-behavior: none; }
+.phone, .phone button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; } .phone input { -webkit-user-select: text; user-select: text; }

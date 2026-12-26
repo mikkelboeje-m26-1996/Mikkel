@@ -156,10 +156,10 @@ const RUN_LENGTH = 46, RUN_SECONDS = 24, SETBACK = 1 / 4;       // distance, and
 async function redLight() {
   clear(); const n = players.length, loc = S.setScene(S.track(n, RUN_LENGTH)); S.camTo(V(0, 6.2, 11), V(0, .6, -6), 2, true);
   const Z = place(M.pikpik(), 0, 0, -RUN_LENGTH - .5, Math.PI, 2.5); let ang = Math.PI, want = Math.PI, alert = 0, redFor = 0, light = 'green', until = 0, now = 0, tease = 0, force = false, caught = 0, reds = 0, beat = 0, shot = 'eye', scan = 0, scanTo = 0, scanAt = 0, zoomK = 0, judge = 0, look = 3, culprits = [], mark = null, cue = 0, isCareful = false;
-  players.forEach((p, i) => { place(fresh(p), (i - (n - 1) / 2) * 1.35, 0, 3, Math.PI, .9); Object.assign(p, { prog: 0, done: false, seen: false, home: undefined, holding: false, stun: 0, lock: false }); S.label(p.obj, p.name, { h: 2.3 }); });
+  players.forEach((p, i) => { place(fresh(p), (i - (n - 1) / 2) * 1.35, 0, 3, Math.PI, .9); Object.assign(p, { prog: 0, done: false, seen: false, home: undefined, holding: false, stun: 0 }); S.label(p.obj, p.name, { h: 2.3 }); });
   const ban = el('hx-banner slab low', '<div class="big">Red light, green light</div><p>Hold the button to run. Let go when Piki Piki turns around!</p>'), set = (c, a, b) => { ban.className = 'hx-banner slab low ' + c; ban.innerHTML = `<div class="big">${a}</div><p>${b}</p>`; };
   showAll('run'); let live = false, over; const finished = new Promise(r => over = r);
-  inbox = (p, m) => { if (m.t === 'hold') { p.holding = !!m.on; p.lock = false; } };
+  inbox = (p, m) => { if (m.t === 'hold') { p.holding = !!m.on; p.heard = performance.now(); } };
   loc.update = (dt, t) => {
     dt *= Math.min(FAST, 1.2); loc.portal.userData.spin(t); ang += (want - ang) * Math.min(1, dt * 11); if (light === 'red' && live) { scanAt -= dt; if (scanAt < 0) { scanAt = .45 + Math.random() * .55; scanTo = scanTo > .1 ? -.35 - Math.random() * .45 : scanTo < -.1 && Math.random() < .3 ? 0 : .35 + Math.random() * .45; } } else scanTo = 0;
     scan += (scanTo - scan) * Math.min(1, dt * 9); Z.userData.eyes.forEach(e => e.rotation.set(Math.sin(t * 1.7) * .08 * alert, scan * .7, 0)); Z.rotation.y = ang + scan * .6 + (light === 'green' ? Math.sin(tease) * .5 : 0); tease = Math.max(0, tease - dt * 5);
@@ -187,7 +187,7 @@ async function redLight() {
     let lead = 0;
     for (const p of players) {
       if (p.bot && live && !p.done) { if (light === 'green') { p.holding = true; p.slip = Math.random() < .12; } else if (redFor > .2 && (!p.slip || redFor > 1.4)) p.holding = false; }
-      p.stun = Math.max(0, p.stun - dt); const run = live && p.holding && !p.done && !p.stun && !p.lock && !judge;
+      p.stun = Math.max(0, p.stun - dt); const run = live && p.holding && (p.bot || performance.now() - p.heard < 1500) && !p.done && !p.stun && !judge;
       if (run && watch) { p.seen = true; p.prog = Math.min(.97, p.prog + dt / RUN_SECONDS * .5); } else if (run && !(light === 'red' && p.prog > .96)) { p.prog = Math.min(1, p.prog + dt / RUN_SECONDS * (1 + now / 90)); if (p.prog >= 1) { p.done = true; A.sfx.coin(); S.burst(top(p.obj), S.CONF); show(p, ...wait('You made it!', 'Cheer for the slow ones')); } }
       if (!p.fly) p.obj.position.z = 3 - p.prog * RUN_LENGTH; if (p.done) p.obj.rotation.y += (0 - p.obj.rotation.y) * dt * 3;
       M.pose(p.obj, p.stun > 0 ? 'fallen' : p.done ? 'win' : run ? 'run' : light === 'red' && p.prog ? 'freeze' : 'idle', run || p.stun ? t : light === 'red' && !p.done ? 0 : t); if (!p.done) lead = Math.max(lead, p.prog);
@@ -204,9 +204,9 @@ async function redLight() {
   // Always the same order: RUN! -> Careful... (Piki Piki talks) -> FREEZE! Only the lengths change, so nobody can count along.
   function newGreen(first) { const run = first ? 2.4 : 1.3 + Math.random() * 3.7, careful = .75 + Math.random() * .85; cue = now + run; until = cue + careful; isCareful = false; }
   function zapHome(p) {
-    p.stun = 1.6; p.lock = !p.bot; p.holding = false; p.fly = true;   // a new press (any message from the phone) unlocks
+    p.stun = 1.6; if (p.bot) p.holding = false; p.fly = true;
     A.sfx.zap(); A.scream(); set('stop', `THUNDER for ${esc(p.name)}!`, 'Thrown back a quarter of the track'); S.flash('#ffe680', .4); S.shake(.8); S.bolt(Z.position.clone().add(V(0, 5.6, 0)), top(p.obj)); S.burst(top(p.obj), ['#ffe680', '#fff'], 16); M.tint(p.obj, '#5a4a10');
-    show(p, 'run', { zap: true }); const from = p.prog, to = Math.max(0, from - SETBACK); setTimeout(() => { p.fly = false; M.tint(p.obj, '#000000'); S.effect(.6 / FAST, k => { p.prog = from + (to - from) * k; }); }, 800 / FAST);
+    show(p, 'run', { zap: true }); p.ui = { t: 'ui', s: 'run' }; const from = p.prog, to = Math.max(0, from - SETBACK); setTimeout(() => { p.fly = false; M.tint(p.obj, '#000000'); S.effect(.6 / FAST, k => { p.prog = from + (to - from) * k; }); }, 800 / FAST);
   }
   await sleep(3.5); for (const c of ['3', '2', '1']) { set('', c, 'Get ready'); A.sfx.blip(); await sleep(.8); }
   live = true; newGreen(true); A.play('run'); set('go', 'RUN!', 'It is not looking...');
