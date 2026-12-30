@@ -35,13 +35,13 @@ export const FINALE = [
   ['birkir', 'Why is it suddenly so windy in here?'],
   ['birkir', 'Oh nooooo! BIRKIR BIRKIR!'],
 ];
-export const RULES_TALK = [                // the rules, exactly as the hosts say them. The board shows the same words. -1 = the greeting, 0 = rule number 1
+export const RULES_TALK = [                // the rules, exactly as the hosts say them. The board shows the same words. -1 = the greeting (a normal subtitle, before the board), 0 = rule number 1
   ['green', "Hype hype! It's us! Live from outer space! Listen closely, because this could save your life.", -1],
   ['purple', "First, your team gets a question about one of you. If it's about you, type the true answer on your phone.", 0],
   ['green', "Meanwhile, somebody from another team types a lie. Make it a good one!", 1],
   ['purple', "Then your partner sees both answers, and has to choose the true one.", 2],
   ['green', "If you're right, you win 70 coins. If you're wrong, you lose a life, and you drop closer to the lava!", 3],
-  ['purple', "When it's your turn to lie, and you have 100 coins, you can challenge the other team to Thunder Roulette!", 4],
+  ['purple', "When it's your turn to lie, and you have 100 coins, you can challenge the other team to Thunder Roulette! The winners get 100 coins.", 4],
   ['green', "You have two lives, and the last team hanging wins. Good luck, everybody! Hype hype!", 5],
 ];
 // Birkir Birkir's comments. {n} = the player's name. Keep {n} in every line: he says the name out loud.
@@ -84,11 +84,7 @@ export const ENDING = [
   ['purple', 'Give it up for our brand new champions! HYPE HYPE!'],
   ['green', 'HAPPY NEW YEAR! HYYYYPE!! ...Does anyone have a tissue?'],
 ];
-export const ATTACKS = [
-  ['PARTY POPPER BARRAGE', 'Loud. Colourful. Mostly paper.'], ['CORK CANNON', 'Aim away from the good glasses.'], ['SPARKLER SLASH', 'Leaves a very pretty wound.'],
-  ['CONFETTI STORM', 'You will be cleaning this up until March.'], ['MIDNIGHT KICK', 'Exactly twelve kicks.'], ['MARZIPAN METEOR', 'Dense. Sweet. Devastating.'],
-  ['KARAOKE SCREAM', 'The monster knows this song. It hates it.'], ['RESOLUTION PUNCH', 'Strong now. Gone by February.'], ['LEFTOVER BOMB', 'Do not ask how old it is.'], ['DISCO LASER', 'Stolen from a 1997 school dance.'],
-];
+export const ATTACKS = { fire: 'FIREBALL', water: 'WATER SPLASH' };
 export const CAPTIONS = { left: 'One player has no partner. Pick a team to join!' };
 
 // [question on the TV, question for the player, three spare lies]

@@ -31,8 +31,6 @@ export const CLIPS = {
  "green|Meanwhile, somebody from another team types a lie. Make it a good one!": "v_28.mp3",
  "purple|Then your partner sees both answers, and has to choose the true one.": "v_29.mp3",
  "green|If you're right, you win 70 coins. If you're wrong, you lose a life, and you drop closer to the lava!": "v_30.mp3",
- "purple|When it's your turn to lie, and you have 100 coins, you can challenge the other team to Thunder Roulette!": "v_31.mp3",
- "green|You have two lives, and the last team hanging wins. Good luck, everybody! Hype hype!": "v_32.mp3",
  "birkir|Well, well. Back in one piece, ": "v_33.mp3",
  "birkir|You got lucky this time, ": "v_34.mp3",
  "birkir|Birkir... even a blind monster finds a snack, ": "v_35.mp3",
@@ -90,7 +88,9 @@ export const CLIPS = {
  "pikpik|Piki piki?": "v_87.mp3",
  "pikpik|Piki!": "v_88.mp3",
  "pikpik|PIKI PIKI!!": "v_89.mp3",
- "pikpik|Piki... piki...": "v_90.mp3"
+ "pikpik|Piki... piki...": "v_90.mp3",
+ "purple|When it's your turn to lie, and you have 100 coins, you can challenge the other team to Thunder Roulette! The winners get 100 coins.": "v_091.mp3",
+ "green|You have two lives, and the last team hanging wins. Good luck, everybody! Hype hype!": "v_32.mp3"
 };
 // Names recorded in Birkir's voice (sound/names)
 export const NAMES = "mikkel piki pika birkir niels albert anna emma ida freja sofie sofia laura clara karla josefine mathilde maja alma ella olivia nora agnes ellen victoria viktoria caroline karoline cecilie julie signe line louise camilla maria mette marie katrine kathrine trine stine sara sarah amalie nanna astrid liva laerke emilie emily isabella johanne rikke pernille christina kristina lea anne amanda andrea simone sidsel selma rosa silje mie michelle nadia natasja tanja tina pia hanne lone lene susanne charlotte helle birgitte kirsten inge bente karen gitte dorte ditte dea filippa smilla tilde asta vigga merle luna eva helene helena malene maiken majken mia nina sille thea vera frida frederikke benedikte bettina heidi janni jeanette lisa lise lotte sanne sandra sabrina rebecca rebekka zoe kiki william noah oscar oskar lucas lukas victor viktor malthe emil alfred carl karl valdemar august magnus frederik christian kristian mathias matias mads rasmus simon sebastian tobias jonas jacob jakob kasper casper jesper morten martin thomas soeren peter lars anders andreas henrik michael mikael daniel david alexander aleksander benjamin nikolaj nicolai nicolaj philip filip anton elias oliver marcus markus mark marius johan johannes jens jeppe joachim joakim jon john kim kenneth kevin klaus claus kristoffer christoffer christopher lasse laurits lauge troels steffen stefan patrick patrik ole per poul palle bo bjoern asger aksel axel arthur adam ali ahmed mohammed omar yusuf hassan bjarke brian dennis dan emanuel erik esben felix finn flemming frank gustav hans hjalte holger hugo ib jan jannik joergen julius kaj kaare knud leo liam loke louis max nico nicklas niklas otto philippe rene robert robin rune samuel silas sigurd storm sune sven svend theis theo theodor tim tom torben tore tristan troy ulrik uffe viggo villads vincent walther pixel turbo disco nugget bongo zorro mango rocket player".split(' ');

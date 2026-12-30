@@ -45,6 +45,12 @@ export function burst(at, colors, n = 26, v = 5, grav = 6, sz = .13, dur = 1.1) 
   s.add(g);
   return effect(dur, (k, dt) => ps.forEach(([o, d]) => { d.y -= grav * dt; o.position.addScaledVector(d, dt); o.rotation.x += dt * 9; o.scale.setScalar(1 - k * .8); }), () => s.remove(g));
 }
+// A fireball or a splash of water flying from a to b
+export function shot(a, b, kind, dur) {
+  const s = cur.scene, g = new T.Group(), f = kind === 'fire', cs = f ? ['#ff5a1f', '#ffc52e', '#fff3c4'] : ['#2f8fe8', '#7fd4ff', '#f3ecd8'], bits = []; let last = 0;
+  cs.forEach((c, i) => { const n = f ? 1 : 4; for (let k = 0; k < n; k++) { const o = new T.Mesh(new T.IcosahedronGeometry(f ? .46 - i * .12 : .24 - i * .04, 0), mat(c, { basic: true })); if (f) o.position.set(-i * .02, i * .05, i * .3); else o.position.set((Math.random() - .5) * .7, (Math.random() - .5) * .7, (Math.random() - .5) * .9); bits.push(o); g.add(o); } }); s.add(g);
+  return effect(dur, k => { g.position.copy(a).lerp(b, k); g.position.y += Math.sin(k * Math.PI) * (f ? 1 : 2.4); g.lookAt(b); bits.forEach((o, i) => o.rotation.set(k * 14 + i, k * 11, 0)); if (k - last > .1 && k < .95) { last = k; burst(g.position.clone(), cs, f ? 5 : 4, 1.6, f ? -2 : 7, .15, .5); } }, () => { s.remove(g); burst(b.clone(), cs, 30, f ? 6 : 5, f ? 1 : 10, .2, .9); });
+}
 export const CONF = ['#ffc52e', '#69a83c', '#8f2f9c', '#ea6a4e', '#59d6c9', '#f3ecd8'];
 let lastFw = 0;
 export function fireworks(t, x = 14, y = 9, z = -16) { if (t - lastFw < 0) lastFw = t; if (t - lastFw > 1.1) { lastFw = t; burst(V((Math.random() - .5) * 2 * x, y + Math.random() * 4, z), [CONF[Math.random() * 5 | 0], '#fff'], 24, 5, 3, .22, 1.3); return true; } }

@@ -109,3 +109,5 @@ button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-off
 .phone.still { overflow: hidden; position: fixed; inset: 0; width: 100%; touch-action: none; overscroll-behavior: none; }
 .phone, .phone button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; } .phone input { -webkit-user-select: text; user-select: text; }
 .missing { position: fixed; left: 1em; bottom: 1em; padding: .4em .8em; z-index: 8; font-size: 1em; } .phone .missing { display: none; }
+.huge.fire { background: #e2491c; color: #fff; border-color: #ffb27a #7e1f06 #7e1f06 #ffb27a; } .huge.water { background: #2777c9; color: #fff; border-color: #8fd0ff #0f3866 #0f3866 #8fd0ff; }
+.hx-banner.fight { left: 3%; transform: none; max-width: 46%; } .hx-banner.fight .big { font-size: 1.7em; }
