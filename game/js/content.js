@@ -41,7 +41,7 @@ export const RULES_TALK = [                // the rules, exactly as the hosts sa
   ['green', "Meanwhile, somebody from another team types a lie. Make it a good one!", 1],
   ['purple', "Then your partner sees both answers, and has to choose the true one.", 2],
   ['green', "If you're right, you win 70 coins. If you're wrong, you lose a life, and you drop closer to the lava!", 3],
-  ['purple', "When it's your turn to lie, and you have 100 coins, you can challenge the other team to Thunder Roulette! The winners get 100 coins.", 4],
+  ['purple', "When it's your turn to lie, and you have 100 coins, you can challenge the other team to Thunder Roulette!", 4],
   ['green', "You have two lives, and the last team hanging wins. Good luck, everybody! Hype hype!", 5],
 ];
 // Birkir Birkir's comments. {n} = the player's name. Keep {n} in every line: he says the name out loud.

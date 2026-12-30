@@ -59,7 +59,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-off
 .score div { padding: .4em .9em; text-align: center; } .score .turn { background: var(--amber); color: var(--ink); } .score .out { opacity: .45; text-decoration: line-through; }
 .score b { font-family: Bowlby; font-weight: 400; display: block; }
 .timer { position: absolute; right: 1.2em; top: .8em; font: 400 3em/1 Bowlby, Impact; color: var(--amber); text-shadow: .08em .08em 0 var(--ink); }
-.hp { position: absolute; right: 10%; top: 4%; width: 26em; padding: .7em 1em; } .hp i { display: block; height: 1.3em; margin-top: .4em; background: var(--deep); } .hp b { display: block; height: 100%; background: #69c24a; transition: width .5s; }
+.hp { position: absolute; right: 1.6em; bottom: 1.6em; width: 26em; padding: .7em 1em; } .hp i { display: block; height: 1.3em; margin-top: .4em; background: var(--deep); } .hp b { display: block; height: 100%; background: #69c24a; transition: width .5s; }
 .off { position: absolute; left: 1em; top: 1em; font-size: .85em; }
 .podium { position: absolute; left: 0; right: 0; top: 4%; text-align: center; } .podium .title { font-size: 3.6em; } .podium button { position: fixed; bottom: 1.2em; left: 50%; transform: translateX(-50%); font-size: 1.4em; }
 .hx-banner.low { top: auto; bottom: 5%; }
@@ -110,4 +110,3 @@ button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-off
 .phone, .phone button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; } .phone input { -webkit-user-select: text; user-select: text; }
 .missing { position: fixed; left: 1em; bottom: 1em; padding: .4em .8em; z-index: 8; font-size: 1em; } .phone .missing { display: none; }
 .huge.fire { background: #e2491c; color: #fff; border-color: #ffb27a #7e1f06 #7e1f06 #ffb27a; } .huge.water { background: #2777c9; color: #fff; border-color: #8fd0ff #0f3866 #0f3866 #8fd0ff; }
-.hx-banner.fight { left: 3%; transform: none; max-width: 46%; } .hx-banner.fight .big { font-size: 1.7em; }

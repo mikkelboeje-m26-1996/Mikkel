@@ -7,7 +7,7 @@ import { hostRoom, keepAwake } from './net.js';
 import qrcode from '../lib/qr.js';
 
 const { V } = S, params = new URLSearchParams(location.search), FAST = +params.get('fast') || 1;
-const MIN = 4, MAX = 12, LIVES = 2, REWARD = 70, PRICE = 100, PRIZE = 100;
+const MIN = 4, MAX = 12, LIVES = 2, REWARD = 70, PRICE = 100;
 const ui = document.getElementById('ui'), rnd = n => Math.random() * n | 0, pick = a => a[rnd(a.length)];
 const shuffle = a => { a = [...a]; for (let i = a.length; i > 1;) { const j = rnd(i--);[a[i], a[j]] = [a[j], a[i]]; } return a; };
 const fill = (s, n) => s.replace(/\{n\}/g, () => n);
@@ -226,7 +226,7 @@ async function battle() {
   players.forEach((p, i) => { const cols = Math.ceil(n / 2), row = i / cols | 0, c = i % cols - (Math.min(cols, n - row * cols) - 1) / 2; place(fresh(p), -3.6 + c * 1.15 + row * .5, .28, 2 + row * 2 + c * .55, 2.45, .85); p.hp = 100; p.act = 'idle'; p.tag = S.label(p.obj, p.name, { h: 2.4 }); p.tag.insertAdjacentHTML('beforeend', '<i><b></b></i>'); });
   loc.update = (dt, t) => { hop = Math.max(0, hop - dt * 3); Z.position.y = .3 + Math.sin(hop * Math.PI) * 1.1; M.animPik(Z, t, { alert }); players.forEach(p => M.pose(p.obj, p.act, t)); };
   S.camTo(V(-9, 5.6, 11.5), V(.6, 1.6, -1), 2, true);
-  const hp = el('hp slab', '<span>PIKI PIKI</span><i><b></b></i>'), bar = hp.querySelector('b'), ban = el('hx-banner slab', '<div class="big">Beat Piki Piki!</div><p>It strikes first. Hold on!</p>'); ban.classList.add('fight');
+  const hp = el('hp slab', '<span>PIKI PIKI</span><i><b></b></i>'), bar = hp.querySelector('b'), ban = el('hx-banner slab', '<div class="big">Beat Piki Piki!</div><p>It strikes first. Hold on!</p>'); ban.style.maxWidth = '74%';
   let zhp = 100; const setZ = v => { zhp = v; bar.style.width = v + '%'; bar.style.background = v < 25 ? '#e0452c' : v < 55 ? '#ffc52e' : '#69c24a'; }, setP = (p, v) => { p.hp = v; const b = p.tag.querySelector('b'); b.style.width = v + '%'; b.style.background = v < 30 ? '#e0452c' : '#69c24a'; };
   const mouth = () => Z.position.clone().add(V(-.4, 1.8, .6)), say2 = (a, b = '') => { ban.innerHTML = `<div class="big">${a}</div><p>${b}</p>`; };
   const PZ = [66, 34, 4], PP = [72, 41, 12];           // life left after each round: Piki Piki, and the players
@@ -358,7 +358,7 @@ async function lava() {
       M.animBirkir(D, k, { talk: talker === 'birkir' ? 1 : 0 }); for (const x of [t, a]) x.m.forEach(p => M.pose(seat.get(p), cur.t === x ? cur.act : 'idle', k));
     };
     const arrow = new Group(); arrow.visible = false; S.scene().add(arrow); S.label(arrow, '', { h: 0, cls: 'arrow' }).innerHTML = '<svg viewBox="0 0 60 64"><path d="M20 4h20v28h16L30 60 4 32h16z"/></svg>'; S.camTo(V(0, 4.4, 9), V(0, 2, -1), 2, true); S.camTo(V(0, 3.9, 7.4), V(0, 1.75, -.6), 1.2); A.play('den');
-    const box = el('quiz slab', `<div class="sub">${esc(a.name)} against ${esc(t.name)}</div><h2>Thunder Roulette</h2><p>Six fuses. One is live. The winners get ${PRIZE} coins.</p>`), h = box.querySelector('h2'), sub = box.querySelector('p'); box.classList.add('fuses');
+    const box = el('quiz slab', `<div class="sub">${esc(a.name)} against ${esc(t.name)}</div><h2>Thunder Roulette</h2><p>Six fuses. One is live. Take turns pulling the lever.</p>`), h = box.querySelector('h2'), sub = box.querySelector('p'); box.classList.add('fuses');
     await sleep(1); await comment(C.DEN); let dead;
     for (let i = 0; i < 6 && !dead; i++) {
       const x = cur.t = i % 2 ? a : t, s = i % 2 ? 1 : -1; cur.act = 'idle'; arrow.visible = true; arrow.position.set(s * 2.9, 3.35, 0); tilt = 0; dim = 1; S.camTo(V(-s * 2.6, 3.1, 5.4), V(s * 1.5, 1.7, -.3), 2.5); h.textContent = `${x.name}, pull the lever!`; sub.textContent = i === 5 ? 'One fuse left...' : `${6 - i} fuses left`; x.m.forEach(p => show(p, 'lever', { left: 6 - i }));
@@ -367,7 +367,6 @@ async function lava() {
       if (i === live) { dim = 2; c.color.set('#ff3b1f'); c.emissive.set('#a01800'); S.camTo(V(-s * 1.6, 3.2, 5.6), V(s * 1.6, 1.5, 0), 6); A.sfx.zap(); A.scream(); S.flash('#ffe680', .6); S.shake(1.6); cur.act = 'flail'; const from = R.orb.getWorldPosition(V(0, 0, 0)); x.m.forEach(p => S.bolt(from, top(seat.get(p)), '#bff6ff', .9)); h.textContent = 'ZAP!'; sub.textContent = `${x.name} got the live fuse`; await sleep(1); cur.act = 'fallen'; await comment(C.DEN_ZAP, who); dead = x; }
       else { c.color.set('#2a2540'); c.emissive.set('#000'); dim = 1; tilt = 0; h.textContent = 'Click. Nothing.'; cur.act = 'hype'; A.sfx.blip(); await sleep(.4); await comment(C.DEN_SAFE, who); }
     }
-    const won = dead === a ? t : a; won.coins += PRIZE; cur.t = won; cur.act = 'win'; arrow.position.x = won === a ? 2.9 : -2.9; S.camTo(V(0, 3.7, 7), V(0, 1.7, -.4), 4); h.textContent = `${won.name} wins ${PRIZE} coins!`; sub.textContent = 'Still alive, and richer'; A.sfx.coin(); won.m.forEach(p => { S.burst(top(seat.get(p)), ['#ffc52e', '#ffe49a'], 22, 4); show(p, ...wait(`${PRIZE} coins!`, 'You survived the roulette')); }); await sleep(2.4);
     A.play(null); await sleep(.4); box.remove(); S.flash('#000', 1); S.popScene(); board.hidden = false; wide(true); await sleep(.5); await lose(dead, `${esc(dead.name)} got the live fuse`);
   }
   const bags = new Map();                    // every comment is used once before any repeats
@@ -380,7 +379,7 @@ async function lava() {
     if (!deck.length) deck = shuffle(C.QUESTIONS); const q = deck.pop(), title = fill(q[0], subj.name); draw(T);
     alive().forEach(t => t.m.forEach(p => show(p, ...wait(t === T ? 'Your turn!' : 'Relax for a moment'))));
     if (Q.coins >= PRICE) {
-      setActive(Q); draw(Q); near(Q); panel(`<h2>${esc(Q.name)} is rich enough to be dangerous</h2><p>Will they spend ${PRICE} coins on Thunder Roulette against ${esc(T.name)}? The winners get ${PRIZE} coins.</p>`); Q.m.forEach(p => show(p, 'choose', { title: `Spend ${PRICE} coins on Thunder Roulette against ${T.name}?`, options: ['Yes. Pull the lever!', 'No, save the coins'] }));
+      setActive(Q); draw(Q); near(Q); panel(`<h2>${esc(Q.name)} is rich enough to be dangerous</h2><p>Will they spend ${PRICE} coins on Thunder Roulette against ${esc(T.name)}?</p>`); Q.m.forEach(p => show(p, 'choose', { title: `Spend ${PRICE} coins on Thunder Roulette against ${T.name}?`, options: ['Yes. Pull the lever!', 'No, save the coins'] }));
       const r = await collect(Q.m, 20, (p, m) => m.v === 0 || m.v === 1 ? m.v : undefined, { first: true }); Q.m.forEach(p => show(p, ...wait('Got it')));
       if ([...r.values()][0] === 0) { Q.coins -= PRICE; draw(T); await roulette(Q, T); if (alive().length < 2) break; if (!T.lives || !Q.lives) continue; A.play('lava'); draw(T); }
     }
