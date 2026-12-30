@@ -24,7 +24,7 @@ export const CLIPS = {
  "birkir|Oh nooooo! BIRKIR BIRKIR!": "v_21.mp3",
  "purple|Ah... ah... ACHOO! Space is FREEZING. Hype...": "v_22.mp3",
  "green|But you did it! Birkir fell back through the hole, and the hole is SEALED! *sniff* Hype!": "v_23.mp3",
- "purple|Give it up for your champions... {w}! HYPE HYPE!": "v_24.mp3",
+ "purple|Give it up for our brand new champions! HYPE HYPE!": "v_24.mp3",
  "green|HAPPY NEW YEAR! HYYYYPE!! ...Does anyone have a tissue?": "v_25.mp3",
  "green|Hype hype! It's us! Live from outer space! Listen closely, because this could save your life.": "v_26.mp3",
  "purple|First, your team gets a question about one of you. If it's about you, type the true answer on your phone.": "v_27.mp3",

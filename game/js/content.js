@@ -81,7 +81,7 @@ export const DEN_ZAP = ['BIRKIR BIRKIR! Crispy, {n}!', 'Hahaha! Medium rare, {n}
 export const ENDING = [
   ['purple', 'Ah... ah... ACHOO! Space is FREEZING. Hype...'],
   ['green', 'But you did it! Birkir fell back through the hole, and the hole is SEALED! *sniff* Hype!'],
-  ['purple', 'Give it up for your champions... {w}! HYPE HYPE!'],
+  ['purple', 'Give it up for our brand new champions! HYPE HYPE!'],
   ['green', 'HAPPY NEW YEAR! HYYYYPE!! ...Does anyone have a tissue?'],
 ];
 export const ATTACKS = [

@@ -435,7 +435,7 @@ async function ending(rank) {
   S.camTo(V(0, 2.4, 6), V(0, 2.8, 0), 1.2, true); S.camTo(V(2.7, 4.1, 16.4), V(2.7, 2.7, 0), 1.3); A.sfx.win(); el('podium', '<div class="title">Happy New Year!</div>');
   el('results slab', `<h2>Results</h2><ol>${rank.map(t => `<li><b>${esc(t.name)}</b><span>${t.m.map(p => esc(p.name)).join(', ')}</span></li>`).join('')}</ol>`);
   rank.forEach((t, r) => t.m.forEach(p => show(p, ...wait(r ? `You came in as number ${r + 1}` : 'YOU WIN!', 'Happy New Year!'))));
-  await sleep(3); await cutscene(async () => { cast.sick = 'purple'; A.sfx.sneeze(); await sleep(2); cast.sick = null; await lines(C.ENDING.map(([w, t]) => [w, t.replace('{w}', () => rank[0].name)])); });
+  await sleep(3); await cutscene(async () => { cast.sick = 'purple'; A.sfx.sneeze(); await sleep(2); cast.sick = null; await lines(C.ENDING); });
   A.sfx.boom(); const b = document.createElement('button'); b.textContent = 'Play again'; ui.querySelector('.podium').append(b); window.__rank = rank.map(t => t.name); await new Promise(r => b.onclick = r);
 }
 
