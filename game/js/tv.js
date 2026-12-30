@@ -317,7 +317,7 @@ async function pairUp() {
 async function rules() {
   S.flash('#000', 1); const R = S.pushScene(S.space()), g = place(M.hostGreen(), -5.1, 0, 0, .35), p = place(M.hostPurple(), 5.1, .2, 0, -.35);
   R.update = (dt, t) => { R.drift(t); [[g, 'green', 0], [p, 'purple', 2]].forEach(([o, k, d]) => { const on = talker === k; M.pose(o, on ? 'talk' : 'idle', t); o.position.y = .1 + Math.sin(t * 1.3 + d) * .22; o.rotation.z = Math.sin(t * .8 + d) * .09; const s = o.scale.x + ((on ? 1.18 : 1) - o.scale.x) * Math.min(1, dt * 7); o.scale.setScalar(s); }); };
-  S.camTo(V(0, 1.7, 8.2), V(0, 1, 0), 2, true); await sleep(.8);
+  S.camTo(V(0, 3.4, 30), V(0, 1, 0), 2, true); S.camTo(V(0, 2, 10.6), V(0, 1.1, 0), 1.5); await sleep(1.8);           // drifting in from far away
   for (const [who, text, n] of C.RULES_TALK) if (n < 0) await say(who, text);            // the greeting is an ordinary subtitle
   S.camTo(V(0, 1.6, 8.6), V(0, 1.6, 0), 3); const told = C.RULES_TALK.filter(r => r[2] >= 0); A.sfx.blip();
   const c = el('hx-card slab rules', `<h2>The rules</h2><ol>${told.map(r => `<li>${esc(r[1])}</li>`).join('')}</ol>`), li = c.querySelectorAll('li'), names = el('hosts', `<span class="green">${C.HOSTS.green}</span><span class="purple">${C.HOSTS.purple}</span>`); await sleep(.5);
@@ -327,7 +327,7 @@ async function rules() {
 const hangY = l => [-1.5, 4.7, 7.3][l], alive = () => teams.filter(t => t.lives > 0);
 async function lava() {
   clear(); const out = []; let x = 0; for (const t of teams) { t.w = t.m.length * 1.25; t.x = x + t.w / 2; x += t.w + 1.1; } const W = x - 1.1; teams.forEach(t => t.x -= W / 2);
-  const loc = S.setScene(S.cavern(W)), B = place(M.birkir(), 0, 1.4, -7, 0, 1.25); let roar = 0, jump = 0, taken = false, stageX = null; const wire = M.mat('#b9b4c8');
+  const loc = S.setScene(S.cavern(W)), B = place(M.birkir(), 0, 1.4, -7, 0, 1.25); let roar = 0, jump = 0, fear = false, laugh = false, lift = 1, taken = false, stageX = null; const wire = M.mat('#b9b4c8');
   const dist = () => Math.max(13.2, (W / 2 + 1.6) / (S.tanV() * S.cam.aspect)), wide = (cut) => S.camTo(V(0, 5.8, dist()), V(0, 5.5, 0), 2, cut), near = (t, panel = .23) => { const d = panel > .3 ? 12.3 : 9.4, H = 2 * S.tanV() * d, c = t.ty + .4 + .18 * H - (.5 - panel) * H; S.camTo(V(t.x, Math.max(3.4, c * .9), d), V(t.x, c, 0), 2.5); }      // leaves room for the arrow between the question box and the pair
  ;
   const { Mesh, CylinderGeometry, Group } = await import('../lib/three.js');
@@ -339,14 +339,40 @@ async function lava() {
   const spot = new Group(); S.scene().add(spot); spot.visible = false; let active = null; S.label(spot, '', { h: 0, cls: 'arrow' }).innerHTML = '<svg viewBox="0 0 60 64"><path d="M20 4h20v28h16L30 60 4 32h16z"/></svg>';
   const setActive = t => { active = t; spot.visible = !!t; teams.forEach(m => m.m.forEach(p => { p.nameTag.classList.toggle('team', m === t); for (const q of p.obj.userData.mats) { q.userData.c ||= q.color.clone(); q.color.copy(q.userData.c).multiplyScalar(!t || m === t ? 1 : .32); } })); };
   loc.update = (dt, t) => {
-    loc.lava(t); const side = stageX !== null ? stageX : active ? active.x + (active.x > 0 ? -5.4 : 5.4) : 0; loc.isle.position.x += (side - loc.isle.position.x) * Math.min(1, dt * 2.5);     // Birkir's rock glides aside, so he never hides the pair
+    loc.lava(t); loc.isle.position.y = .6 - 7 * (1 - lift); const side = stageX !== null ? stageX : active ? active.x + (active.x > 0 ? -5.4 : 5.4) : 0; loc.isle.position.x += (side - loc.isle.position.x) * Math.min(1, dt * 2.5);     // Birkir's rock glides aside, so he never hides the pair
     if (active) spot.position.set(active.x, active.y + .42, 0); jump = Math.max(0, jump - dt * .75 * FAST);
-    if (taken) { /* the portal has him */ } else if (jump > .12) { const d = V(0, 0, -1).applyQuaternion(S.cam.quaternion), q = S.cam.position.clone().addScaledVector(d, 3.4); q.y -= 2.95; B.position.lerp(q, Math.min(1, dt * 22)); B.scale.setScalar(1.05); } else { B.position.lerp(V(loc.isle.position.x, 1.4, -7), Math.min(1, dt * 9)); B.scale.setScalar(1.25); }
-    M.animBirkir(B, t, { talk: talker === 'birkir' ? 1 : 0, roar: Math.max(roar, jump > .12 ? 1 : 0) });
-    for (const m of teams) { m.y += (m.ty - m.y) * Math.min(1, dt * (m.gone ? 3.2 : 2.2)); m.m.forEach((p, i) => { const s = Math.sin(t * 1.4 + i + m.x) * .06; p.rig.position.set(p.hx + s * 2, m.y, 0); p.rig.rotation.z = Math.PI + s; p.rig.visible = m.y > -1.2; M.pose(p.obj, m.gone || m.shock ? 'flail' : 'hang', t); const L = Math.max(.01, 8.5 - m.y); p.rope.visible = !m.gone; p.rope.scale.y = L; p.rope.position.set(p.hx + s, m.y + L / 2, 0); }); }
+    if (taken) { /* the portal has him */ } else if (jump > .12) { const d = V(0, 0, -1).applyQuaternion(S.cam.quaternion), q = S.cam.position.clone().addScaledVector(d, 3.4); q.y -= 2.95; B.position.lerp(q, Math.min(1, dt * 22)); B.scale.setScalar(1.05); } else { B.position.lerp(V(loc.isle.position.x, 1.4 - 7 * (1 - lift), -7), lift < 1 ? 1 : Math.min(1, dt * 9)); B.scale.setScalar(1.25); }
+    M.animBirkir(B, t, { talk: talker === 'birkir' || laugh ? 1 : 0, roar: Math.max(roar, jump > .12 ? 1 : 0) });
+    for (const m of teams) { m.y += (m.ty - m.y) * Math.min(1, dt * (m.gone ? 3.2 : 2.2)); m.m.forEach((p, i) => { const s = Math.sin(t * 1.4 + i + m.x) * .06; p.rig.position.set(p.hx + s * 2, m.y, 0); p.rig.rotation.z = Math.PI + s; p.rig.visible = m.y > -1.2; M.pose(p.obj, m.gone || m.shock ? 'flail' : fear ? 'scared' : 'hang', t); const L = Math.max(.01, 8.5 - m.y); p.rope.visible = !m.gone; p.rope.scale.y = L; p.rope.position.set(p.hx + s, m.y + L / 2, 0); }); }
   };
   wide(true); showAll(...wait('Hang in there', 'Literally'));
-  await cutscene(async () => { await sleep(1); S.camTo(V(0, 4, 3), V(0, 4, -7), 2); await lines(C.LAVA_SPEECH); wide(); if (cutting) return; await rules(); });
+  // The opening flight: in between the rocks, along the terrified players, round to Birkir, and out through the roof into space
+  let tour = 0; const fly = (pts, eyes, secs, ease = k => k) => {
+    if (cutting) return; const a = S.curve(pts.map(q => V(...q))), b = S.curve(eyes.map(q => V(...q))), id = ++tour;
+    return Promise.race([S.effect(secs / FAST, k => { if (id === tour && !cutting) S.camTo(a.getPointAt(ease(k)), b.getPointAt(ease(k)), 6, true); }), new Promise(r => wake.add(r))]);
+  };
+  const giggle = async (vol, secs) => { if (cutting) return; laugh = true; A.clip('birkir', C.LAVA_LAUGH, vol); await sleep(secs); laugh = false; };
+  async function flight() {
+    const n = players.length, all = teams.flatMap(t => t.m), L = -W / 2, says = shuffle([...C.SCARED]); fear = loc.deep.visible = true; lift = 0; A.play('doom'); S.flash('#000', 1);
+    const ban = el('hx-banner slab', `<div class="big">${C.LAVA_TITLE[0]}</div><p>${C.LAVA_TITLE[1]}</p>`); setTimeout(() => giggle(.8, 1.8), 2200 / FAST);
+    await fly([[-3, 1.1, 31], [2.5, 1.3, 23], [-2, 1.8, 15], [L - .6, 4.2, 7], [L + .2, 5.2, 4.3]], [[0, 3, 12], [0, 4, 4], [L * .4, 5, 0], [L + .3, 5.5, 0], [L + .6, 5.6, 0]], 7.5, k => k * (1.6 - .6 * k)); ban.remove(); if (cutting) return;
+    // slowly past every face. Each player shouts something when the camera gets there
+    const secs = 3 + n * .75; all.forEach((p, i) => setTimeout(() => { if (cutting || !fear) return; const b = S.label(p.rig, says[i % says.length], { h: i % 2 ? -1.2 : -.5, cls: 'bubble' }); setTimeout(() => b.remove(), 1500 / FAST); S.burst(p.rig.position.clone().add(V(0, -1.9, .5)), ['#7fd4ff', '#d8f0ff'], 5, 1.4, 7, .07, .8); if (i % 3 === 1) A.scream(); }, Math.max(0, (p.hx - L - .2) / (W - .4) * secs - .5) * 1000 / FAST));
+    await fly([[L + .2, 5.2, 4.3], [-L - .2, 5.2, 4.3]], [[L + .6, 5.6, 0], [-L - .6, 5.6, 0]], secs); if (cutting) return;
+    setTimeout(() => {                                   // he rises out of the lava, rock and all
+      if (cutting || !fear) return; A.sfx.splash(); A.sfx.boom(); S.shake(1.2); S.burst(V(0, .5, -6), ['#ff8a2a', '#ffd23e', '#e8501c'], 50, 9, 11, .28, 1.4);
+      S.effect(1.5 / FAST, k => { if (fear) { lift = 1 - (1 - k) ** 3; S.shake(.25); } }); giggle(1.5, 3);
+    }, 1500 / FAST);
+    await fly([[-L - .2, 5.2, 4.3], [-L + 2, 4.4, 1], [-L * .7 + 2.4, 2.4, -2.6], [2.4, 2.3, -2.2], [0, 3.3, -1.7]], [[-L - .6, 5.6, 0], [-L * .5, 4.6, -4], [0, 4, -7], [0, 4.1, -7], [0, 4.3, -7]], 5, k => k * k * (3 - 2 * k)); if (cutting) return;
+    S.camTo(V(0, 3.6, -.9), V(0, 4.1, -7), .6); await lines(C.LAVA_SPEECH); if (cutting) return;
+    // he lets the ropes slip, just for fun
+    wide(true); laugh = true; A.clip('birkir', C.LAVA_LAUGH, 1.5); A.sfx.click(); teams.forEach(t => { t.shock = true; t.ty = 5; }); S.shake(1); showAll('wait', { title: 'AAAAAH!', text: 'He let the rope slip!', quake: 1 }); A.scream(); setTimeout(A.scream, 250); setTimeout(A.scream, 600); await sleep(1.7);
+    laugh = false; teams.forEach(t => { t.shock = false; t.ty = hangY(LIVES); }); await sleep(.7); A.play(null); A.sfx.wind();
+    await fly([[0, 5.8, dist()], [0, 9, dist() - 2], [0, 24, 6], [0, 48, 2]], [[0, 5.5, 0], [0, 12, 0], [0, 40, 0], [0, 80, 0]], 2.4, k => k * k);
+  }
+  await cutscene(flight);
+  tour++; lift = 1; fear = laugh = loc.deep.visible = false; teams.forEach(t => { t.shock = false; t.ty = hangY(LIVES); }); ui.querySelector('.hx-banner')?.remove(); wide(true);
+  await cutscene(rules);                    // its own scene, so skipping the flight does not skip the rules
   ui.querySelector('.hx-card')?.remove();
   const board = el('score' + (teams.length > 4 ? ' many' : '')), draw = cur => board.innerHTML = teams.map(t => `<div class="slab ${t === cur ? 'turn' : ''} ${t.lives ? '' : 'out'}"><b>${esc(t.name)}</b>${t.lives ? t.lives + (t.lives > 1 ? ' lives' : ' life') + ', ' : ''}${t.coins} coins</div>`).join(''); draw();
   const panel = html => { ui.querySelector('.quiz')?.remove(); return el('quiz slab', html); };

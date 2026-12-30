@@ -174,6 +174,7 @@ export function pose(o, name, t) {
   if (name === 'fallen') { R.body.rotation.x = -1.5; R.body.position.y = .25; r(R.armL, 0, 0, -1.5); r(R.armR, 0, 0, 1.5); }
   if (name === 'flail') { r(R.armL, s(t * 17) * 1.2, 0, -2 + s(t * 13) * .6); r(R.armR, -s(t * 16) * 1.2, 0, 2 - s(t * 12) * .6); R.legL.rotation.x = s(t * 15) * .9; R.legR.rotation.x = -s(t * 15) * .9; }
   if (name === 'hang') { r(R.armL, s(t * 2) * .25, 0, -2.75 + s(t * 1.7) * .15); r(R.armR, -s(t * 2.2) * .25, 0, 2.75 + s(t * 1.5) * .15); R.foreL.rotation.x = R.foreR.rotation.x = -.2; R.legL.rotation.z = -.02; R.legR.rotation.z = .02; R.torso.rotation.x = s(t * 1.3) * .12; }
+  if (name === 'scared') { const j = s(t * 38) * .05; r(R.armL, -2.35 + j, 0, .3); r(R.armR, -2.35 - j, 0, -.3); R.foreL.rotation.x = R.foreR.rotation.x = -.75; r(R.head, s(t * 33) * .06, s(t * 2.6) * .55, j); r(R.torso, s(t * 1.9) * .2, 0, j); R.legL.rotation.z = -.02 + j; R.legR.rotation.z = .02 + j; R.shinL.rotation.x = .2 + j * 3; R.shinR.rotation.x = .2 - j * 3; }
   if (name === 'sneeze') { const c = (t * .45) % 1; const k = c > .8 ? 1 : c > .55 ? -(c - .55) * 1.6 : 0; R.torso.rotation.x = k * .7; R.head.rotation.x = k * .5; r(R.armR, -1.7, 0, -.3); R.foreR.rotation.x = -1.6; }
   if (name === 'win') { const b = Math.abs(s(t * 5)); R.body.position.y = b * .15; r(R.armR, 0, 0, 2.7); r(R.armL, 0, 0, -2.7 + b * .4); }
 }

@@ -54,6 +54,7 @@ const SONGS = { // [bpm, bass line, lead line, drums]
   battle: [168, [33, 33, 45, 33, 33, 45, 33, 36, 31, 31, 43, 31, 32, 44, 32, 35], [69, 72, 76, 72, 69, 72, 77, 72, 67, 71, 74, 71, 68, 71, 76, 80], 1],
   pair: [84, [28, 0, 0, 28, 0, 0, 29, 0, 28, 0, 0, 28, 0, 34, 0, 0], [0, 0, 64, 0, 0, 65, 0, 0, 0, 0, 64, 0, 70, 0, 0, 0], 0],
   lava: [54, [21, 0, 0, 0, 0, 0, 21, 0, 22, 0, 0, 0, 0, 0, 20, 0], [0, 0, 0, 0, 57, 0, 0, 0, 0, 0, 63, 0, 0, 0, 58, 0], 0, 1],
+  doom: [60, [], [], 0, 2],                                // the flight through the lava world
   den: [66, [26, 0, 0, 0, 0, 0, 27, 0, 26, 0, 0, 0, 0, 0, 32, 0], [0, 0, 0, 62, 0, 0, 0, 0, 0, 0, 63, 0, 0, 68, 0, 0], 0],
   win: [134, [41, 41, 53, 41, 46, 46, 58, 46, 48, 48, 60, 48, 41, 53, 41, 41], [77, 0, 81, 84, 82, 0, 81, 77, 79, 0, 76, 79, 77, 0, 0, 0], 1],
 };
@@ -67,7 +68,13 @@ export function play(name) {
       const at = Math.max(0, next - ac.currentTime), k = i % 16;
       if (bass[k]) tone(hz(bass[k]), at, st * .9, 'triangle', .26);
       if (lead[k] && (i >> 4) % 4 > 0) tone(hz(lead[k]), at, st * 1.2, 'square', .035);
-      if (gloom) {                                          // slow, dark cave: drone, far bell, rumbling lava
+      if (gloom === 2) {                                    // horror: heartbeat, a sour drone, a broken music box and strings that creep upwards
+        if (k % 8 === 0) { tone(36.7, at, 4.6, 'sawtooth', .16, 35); tone(55, at, 4.6, 'triangle', .2, 54); tone(58.3, at, 4.6, 'triangle', .16, 58.3); noise(at, 4, .12, 300); }
+        if (k % 2 === 0) { tone(62, at, .16, 'sine', .55, 40); tone(54, at + .24, .2, 'sine', .42, 34); }
+        const box = [0, 988, 0, 932, 0, 1175, 1109, 0, 0, 988, 0, 740, 0, 698, 0, 0][k]; if (box) { const f = box * (i % 32 > 15 ? .5 : 1); tone(f, at, 1.5, 'sine', .085, f * .985); tone(f * 2.01, at, .7, 'triangle', .03, f * 1.98); }
+        if (k === 4 || k === 12) for (const f of [311, 330, 466]) tone(f, at, 3.4, 'sawtooth', .022, f * 1.12);
+        if (k === 14) { noise(at, 1.6, .2, 900, 'bandpass'); tone(41, at, 1.8, 'sine', .5, 24); }
+      } else if (gloom) {                                          // slow, dark cave: drone, far bell, rumbling lava
         if (k === 0) { tone(55, at, st * 17, 'sawtooth', .07, 53); tone(82.4, at, st * 17, 'triangle', .13, 77.8); tone(110.6, at, st * 17, 'triangle', .08, 104); noise(at, st * 15, .11, 260); }
         if (k === 8 && i % 32 > 16) { tone(311, at, 3.2, 'sine', .1, 308); tone(440, at + .02, 2.4, 'sine', .05, 436); }
         if (k === 12) tone(41, at, 1.6, 'sine', .45, 28);

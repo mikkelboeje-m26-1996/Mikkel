@@ -23,6 +23,7 @@ let saved = null;                                    // pushScene = visit anothe
 export function pushScene(s) { saved = { cur, fx, labels, p: goal.p.clone(), l: goal.l.clone() }; labels.forEach(l => l.el.style.display = 'none'); fx = []; labels = []; cur = s; return s; }
 export function popScene() { labels.forEach(l => l.el.remove()); cur.scene.traverse(o => o.geometry?.dispose()); for (const f of fx) f.end?.(); ({ cur, fx, labels } = saved); camTo(saved.p, saved.l, 2, true); saved = null; }
 export function camTo(p, l, k = 4, cut = false) { goal.p.copy(p); goal.l.copy(l); goal.k = k; if (cut) { cam.position.copy(p); look.copy(l); } }
+export const curve = pts => new T.CatmullRomCurve3(pts, false, 'centripetal');
 export const shake = a => { shakeAmt = Math.max(shakeAmt, a); };
 export function flash(c = '#fff', o = .55) { const f = document.getElementById('flash'); f.style.transition = 'none'; f.style.background = c; f.style.opacity = o; f.offsetWidth; f.style.transition = 'opacity .6s'; f.style.opacity = 0; }
 
@@ -119,7 +120,11 @@ export function cavern(width) {
   const beam = new T.Mesh(new T.BoxGeometry(width + 3, .4, .5), mat('#fff', { map: tex('plank', '#77708c', '#3c3750', 6, 1) })); beam.position.y = 8.6; s.add(beam);
   const g = new T.PointLight('#ff6a20', 60, 30); g.position.set(0, 1, 3); s.add(g);
   const bub = []; for (let i = 0; i < 22; i++) { const o = new T.Mesh(new T.IcosahedronGeometry(.42, 0), mat('#ffb03a', { basic: true })); o.userData.p = i * .37; bub.push(o); s.add(o); }
-  return { scene: s, isle, lava(t) { lt.offset.set(t * .015, Math.sin(t * .3) * .03); const a = l.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.setZ(i, Math.sin(t * 1.6 + a.getX(i) * .7 + a.getY(i)) * .14); a.needsUpdate = true;
+  // Only seen in the flight at the start: rock gates, hanging chains and eyes that blink in the dark
+  const deep = new T.Group(); deep.visible = false; s.add(deep); const eyes = [], eye = mat('#ffd23e', { basic: true });
+  for (let i = 0; i < 16; i++) { const side = i % 2 ? 1 : -1, z = 30 - (i >> 1) * 1.9, x = side * (6.5 + (i * 7 % 5) * 1.5), h = 7 + i * 5 % 6, o = new T.Mesh(new T.ConeGeometry(1.7 + i % 3 * .5, h, 5), rock); o.position.set(x, h / 2 - .6, z); o.rotation.y = i; deep.add(o); const c = new T.Mesh(new T.ConeGeometry(1.2 + i % 3 * .5, 6 + i % 4, 5), rock); c.position.set(x * .55, 12.5, z - 1.5); c.rotation.x = Math.PI; deep.add(c); }
+  for (let i = 0; i < 14; i++) { const g2 = new T.Group(); for (const q of [-1, 1]) { const o = new T.Mesh(new T.IcosahedronGeometry(.2, 0), eye); o.position.x = q * .34; g2.add(o); } g2.position.set((i % 2 ? 1 : -1) * (10 + i * 3 % 7), 3 + i * 7 % 6, 20 - i * 2.6); g2.userData.p = i * 1.7; eyes.push(g2); deep.add(g2); }
+  return { scene: s, isle, deep, lava(t) { if (deep.visible) eyes.forEach(e => { e.scale.y = Math.sin(t * .9 + e.userData.p) > .93 ? .08 : 1; e.lookAt(cam.position); }); lt.offset.set(t * .015, Math.sin(t * .3) * .03); const a = l.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.setZ(i, Math.sin(t * 1.6 + a.getX(i) * .7 + a.getY(i)) * .14); a.needsUpdate = true;
     bub.forEach((o, i) => { const k = (t * .55 + o.userData.p) % 1, c = Math.floor(t * .55 + o.userData.p) + i * 7; o.position.set(Math.sin(c * 12.9) * (width / 2 + 2), -.2 + k * .45, Math.cos(c * 7.3) * 3.5 + .8); o.scale.setScalar(k < .9 ? k * 1.1 : 0); }); } };
 }
 export function podium(teams) {

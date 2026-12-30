@@ -27,6 +27,10 @@ export const BIRKIR_SPEECH = [
   ['birkir', 'Hahahaha! Birkir birkir! How STUPID you all are!'],
   ['birkir', 'I will ERASE this dimension, and bring every last one of my monsters here! Haha! BIRKIR BIRKIR!'],
 ];
+// The flight through the lava world. LAVA_LAUGH is Birkir's laugh, SCARED is what the hanging players shout
+export const LAVA_TITLE = ["BIRKIR'S LAVA WORLD", 'Nobody has ever come back'];
+export const LAVA_LAUGH = 'Hahahahahaha!';
+export const SCARED = ['Mum?!', 'I want to go home!', 'Do NOT look down!', 'Is that LAVA?!', 'Nope. Nope. Nope.', 'Who tied this knot?!', 'I left the oven on!', 'My shoes are melting!', 'I am too young!', 'HELP!', 'It is laughing at us!', 'Tell my cat I love her!'];
 export const LAVA_SPEECH = [['birkir', 'Haha! Birkir birkir! So... you think you KNOW each other?']];
 // When only one team is left. The last line is shouted while the portal swallows him.
 export const FINALE = [
