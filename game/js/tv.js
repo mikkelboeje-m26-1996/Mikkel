@@ -67,7 +67,7 @@ function addBot() {
 }
 function botReact(p, s, d) {
   const go = (m, a = 1, b = 3) => setTimeout(() => { if (p.ui.s === s) inbox?.(p, m); }, (a + Math.random() * b) * 1000 / FAST);
-  if (s === 'attack' && !d.locked) go({ v: pick(['fire', 'water']) }, .8, 4); if (s === 'choose') go({ v: rnd(d.options.length) }, 2, 3); if (s === 'write') go({ v: pick(d.bot) }, 2, 4);
+  if (s === 'attack') go({ v: pick(['fire', 'water']) }, .8, 4); if (s === 'choose') go({ v: rnd(d.options.length) }, 2, 3); if (s === 'write') go({ v: pick(d.bot) }, 2, 4);
   if (s === 'lever') go({ v: 1 }, 1, 1.5); if (s === 'teamname') go({ v: pick(C.TEAM_NAMES) + (Math.random() < .5 ? '' : ' ' + (rnd(98) + 1)) }, 1, 3);
   if (s === 'pick') { const o = d.list.filter(x => x.wants || x.bot); if (o.length) go({ v: (o.find(x => x.wants) || pick(o)).id }, 1.5, 3); }
 }
@@ -218,7 +218,7 @@ async function redLight() {
   let lateBtn; const late = setTimeout(() => { canSkip = true; wake.add(() => { force = true; }); lateBtn = el('off', '<button class="alt">Skip</button>'); lateBtn.firstChild.onclick = skip; }, 150000 / FAST);
   await finished; clearTimeout(late); lateBtn?.remove(); canSkip = cutting = false; wake.clear(); vip(); inbox = null; A.play(null); A.sfx.win(); set('go', 'Everybody made it!', 'Piki Piki is cornered'); light = 'red'; want = 0; await sleep(3);
 }
-async function interlude() { showAll(...wait('Hype!', 'The show is on the TV')); storyScene(); await cutscene(async () => { await sleep(.5); await lines(C.AFTER_RUN, focus); }); }
+async function interlude() { showAll(...wait('Hype!', 'The show is on the TV')); storyScene(true); await cutscene(async () => { await sleep(.5); await lines(C.AFTER_RUN, focus); }); }
 
 // ---------- round 2: the battle. It is rigged: the players ALWAYS lose. ----------
 async function battle() {
@@ -229,7 +229,7 @@ async function battle() {
   const hp = el('hp slab', '<span>PIKI PIKI</span><i><b></b></i>'), bar = hp.querySelector('b'), ban = el('hx-banner slab low', '<div class="big">Beat Piki Piki!</div><p>It strikes first. Hold on!</p>'); ban.style.maxWidth = '74%';
   let zhp = 100; const setZ = v => { zhp = v; bar.style.width = v + '%'; bar.style.background = v < 25 ? '#e0452c' : v < 55 ? '#ffc52e' : '#69c24a'; }, setP = (p, v) => { p.hp = v; const b = p.tag.querySelector('b'); b.style.width = v + '%'; b.style.background = v < 30 ? '#e0452c' : '#69c24a'; };
   const mouth = () => Z.position.clone().add(V(-.4, 1.8, .6)), say2 = (a, b = '') => { ban.innerHTML = `<div class="big">${a}</div><p>${b}</p>`; };
-  const PZ = [66, 34, 4], PP = [72, 41, 12];           // life left after each round: Piki Piki, and the players
+  const PZ = [66, 34, 4], PP = [76, 52, 30, 9];        // life left after each round: Piki Piki, and the players
   // Piki Piki strikes everybody
   async function thunder(mega, left) {
     alert = 1; say2(mega ? 'PIKI PIKI used MEGA THUNDER!' : 'PIKI PIKI used THUNDER!'); await sleep(mega ? 1.4 : 1); hop = 1; pik(Z, 'PIKI PIKI!!', 4); A.sfx.zap(); S.flash('#ffe680', .5); S.shake(1.3);
@@ -249,10 +249,17 @@ async function battle() {
     for (const p of players) if (!got.has(p)) { launch(p, pick(['fire', 'water'])); await sleep(.25); }       // too slow, or phone gone: it fires by itself
     await Promise.all(flying); await sleep(1.1);
   }
-  // One hit left... and here comes the unfair part: it heals before anybody can fire
-  say2('ONE LAST HIT!', 'Get ready...'); A.sfx.blip(); showAll('attack', { locked: true }); await sleep(2.6);
-  say2('...wait. What is it doing?'); alert = 1; A.play(null); await sleep(1.5); A.sfx.evolve(); S.shake(.6);
-  for (let h = 4; h <= 100; h += 8) { setZ(h); S.burst(mouth(), ['#8f6be0', '#ffe680'], 4, 3); await sleep(.12); } setZ(100); say2('PIKI PIKI healed itself!', 'All of it. That is so unfair.'); showAll(...wait('WHAT?!', 'It healed itself')); await sleep(2);
+  // Piki Piki strikes once more, everybody survives, and now it is the PLAYERS' turn. They are sure they have won...
+  await thunder(false, PP[3]);
+  say2('ONE LAST HIT!', 'You are all still standing. Finish it!'); A.sfx.win(); showAll('attack', { final: true });
+  const HOT = { fire: ['#ff7a2e', '#ffc52e'], water: ['#4aa8ff', '#d8f0ff'] }, ready = new Map();
+  const load = (p, kind) => { ready.set(p, kind); p.act = 'hype'; A.sfx.blip(); S.burst(top(p.obj), HOT[kind], 10, 2.5); say2('ONE LAST HIT!', `${ready.size} of ${n} ready to attack`); show(p, ...wait(C.ATTACKS[kind] + ' is ready!', 'Everybody attacks together. Look at the TV')); };
+  const last = await collect(players.filter(online), 15, (p, m) => m.v === 'fire' || m.v === 'water' ? (load(p, m.v), m.v) : undefined);
+  for (const p of players) if (!last.has(p)) load(p, pick(['fire', 'water'])); await sleep(.6);
+  for (const c of ['3', '2', '1']) { say2(c, 'All together now!'); A.sfx.tick(); A.sfx.heart(); players.forEach(p => S.burst(top(p.obj), HOT[ready.get(p)], 5, 2)); await sleep(.85); }
+  // ...and this is the unfair part: it heals before a single attack is fired
+  A.play(null); alert = 1; hop = 1; say2('PIKI PIKI used HEAL!', 'Before anybody could attack!'); showAll(...wait('WHAT?!', 'It was faster than you')); pik(Z, 'Piki piki?', 4); A.sfx.evolve(); S.shake(.6); await sleep(.5); players.forEach(p => p.act = 'idle');
+  for (let h = 4; h <= 100; h += 8) { setZ(h); S.burst(mouth(), ['#8f6be0', '#ffe680'], 4, 3); await sleep(.12); } setZ(100); say2('Full health again!', 'All of it. That is so unfair.'); await sleep(2.2);
   await thunder(true);
   ban.innerHTML = '<div class="big">Everybody fainted</div><p>Piki Piki wins</p>'; await sleep(3);
 }

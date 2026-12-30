@@ -83,8 +83,8 @@ const SCREENS = {
   },
 
   attack: d => {
-    const fire = (v, cls, l) => h('button', { class: 'huge ' + cls, disabled: !!d.locked, onclick: () => { b.forEach(x => x.disabled = true); buzz(60); send({ v }); } }, l), b = [fire('fire', 'fire', 'FIREBALL'), fire('water', 'water', 'WATER SPLASH')];
-    if (!d.locked) buzz(40); page(title(d.locked ? 'ONE LAST HIT! Get ready...' : 'Choose your attack'), ...b);
+    const fire = (v, cls, l) => h('button', { class: 'huge ' + cls, onclick: () => { b.forEach(x => x.disabled = true); buzz(60); send({ v }); } }, l), b = [fire('fire', 'fire', 'FIREBALL'), fire('water', 'water', 'WATER SPLASH')];
+    buzz(40); page(title(d.final ? 'ONE LAST HIT! Finish it!' : 'Choose your attack'), ...b);
   },
   lever: d => { const b = h('button', { class: 'huge zap', onclick: () => { b.disabled = true; buzz([30, 40, 30]); send({ v: 1 }); } }, 'PULL THE LEVER'); page(title('Your turn'), h('p', {}, d.left === 1 ? 'One fuse left. Good luck with that.' : `${d.left} fuses left. One is live.`), b); },
   pick: d => page(title(d.title), h('p', {}, 'You may not sit next to each other.'), h('div', { class: 'list' }, ...d.list.map(x => h('button', { class: d.mine === x.id ? 'on' : x.wants ? '' : 'alt', onclick: () => send({ v: x.id }) }, x.name, h('small', {}, x.wants ? 'wants you!' : d.mine === x.id ? 'asked' : ''))))),
