@@ -166,7 +166,7 @@ async function redLight() {
   showAll('run'); let live = false, over; const finished = new Promise(r => over = r);
   inbox = (p, m) => { if (m.t === 'hold') { p.holding = !!m.on; p.heard = performance.now(); } };
   loc.update = (dt, t) => {
-    dt *= Math.min(FAST, 1.2); loc.portal.userData.spin(t); ang += (want - ang) * Math.min(1, dt * 11); if (light === 'red' && live) { scanAt -= dt; if (scanAt < 0) { scanAt = .45 + Math.random() * .55; scanTo = scanTo > .1 ? -.35 - Math.random() * .45 : scanTo < -.1 && Math.random() < .3 ? 0 : .35 + Math.random() * .45; } } else scanTo = 0;
+    dt *= Math.min(FAST, 1.2); ang += (want - ang) * Math.min(1, dt * 11); if (light === 'red' && live) { scanAt -= dt; if (scanAt < 0) { scanAt = .45 + Math.random() * .55; scanTo = scanTo > .1 ? -.35 - Math.random() * .45 : scanTo < -.1 && Math.random() < .3 ? 0 : .35 + Math.random() * .45; } } else scanTo = 0;
     scan += (scanTo - scan) * Math.min(1, dt * 9); Z.userData.eyes.forEach(e => e.rotation.set(Math.sin(t * 1.7) * .08 * alert, scan * .7, 0)); Z.rotation.y = ang + scan * .6 + (light === 'green' ? Math.sin(tease) * .5 : 0); tease = Math.max(0, tease - dt * 5);
     alert += ((light === 'red' ? 1 : 0) - alert) * Math.min(1, dt * 10); M.animPik(Z, t, { alert, warn: isCareful ? 1 : 0, talk: isCareful ? 1 : 0 }); caught = Math.max(0, caught - dt);
     if (live) {
