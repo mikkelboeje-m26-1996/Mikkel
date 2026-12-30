@@ -336,11 +336,12 @@ async function lava() {
     t.m.forEach((p, i) => { const g = p.rig = new Group(); fresh(p); p.obj.scale.setScalar(.8); g.add(p.obj); g.rotation.z = Math.PI; p.hx = t.x + (i - (t.m.length - 1) / 2) * 1.25; S.scene().add(g); p.rope = new Mesh(new CylinderGeometry(.04, .04, 1, 4), wire); const loop = new Mesh(new CylinderGeometry(.34, .34, .14, 7), wire); loop.position.y = .32; g.add(loop); S.scene().add(p.rope); p.nameTag = S.label(g, p.name, { h: -(p.obj.userData.height * .8 + .78) }); });
   }
   // whose turn is it? A big arrow above the pair, and everybody else goes dark
-  const spot = new Group(); S.scene().add(spot); spot.visible = false; let active = null; S.label(spot, '', { h: 0, cls: 'arrow' }).innerHTML = '<svg viewBox="0 0 60 64"><path d="M20 4h20v28h16L30 60 4 32h16z"/></svg>';
-  const setActive = t => { active = t; spot.visible = !!t; teams.forEach(m => m.m.forEach(p => { p.nameTag.classList.toggle('team', m === t); for (const q of p.obj.userData.mats) { q.userData.c ||= q.color.clone(); q.color.copy(q.userData.c).multiplyScalar(!t || m === t ? 1 : .32); } })); };
+  const spot = new Group(); S.scene().add(spot); spot.visible = false; let active = null, chosen = null;      // chosen = the arrow points at this one player instead of the whole team
+  S.label(spot, '', { h: 0, cls: 'arrow' }).innerHTML = '<svg viewBox="0 0 60 64"><path d="M20 4h20v28h16L30 60 4 32h16z"/></svg>';
+  const setActive = (t, one = null) => { active = t; chosen = one; spot.visible = !!t; teams.forEach(m => m.m.forEach(p => { const lit = !t || (one ? p === one : m === t); p.nameTag.classList.toggle('team', !!t && lit); for (const q of p.obj.userData.mats) { q.userData.c ||= q.color.clone(); q.color.copy(q.userData.c).multiplyScalar(lit ? 1 : .32); } })); };
   loc.update = (dt, t) => {
     loc.lava(t); loc.isle.position.y = .6 - 7 * (1 - lift); const side = stageX !== null ? stageX : active ? active.x + (active.x > 0 ? -5.4 : 5.4) : 0; loc.isle.position.x += (side - loc.isle.position.x) * Math.min(1, dt * 2.5);     // Birkir's rock glides aside, so he never hides the pair
-    if (active) spot.position.set(active.x, active.y + .42, 0); jump = Math.max(0, jump - dt * .75 * FAST);
+    if (active) spot.position.set(chosen ? chosen.hx : active.x, active.y + .42, 0); jump = Math.max(0, jump - dt * .75 * FAST);
     if (taken) { /* the portal has him */ } else if (jump > .12) { const d = V(0, 0, -1).applyQuaternion(S.cam.quaternion), q = S.cam.position.clone().addScaledVector(d, 3.4); q.y -= 2.95; B.position.lerp(q, Math.min(1, dt * 22)); B.scale.setScalar(1.05); } else { B.position.lerp(V(loc.isle.position.x, 1.4 - 7 * (1 - lift), -7), lift < 1 ? 1 : Math.min(1, dt * 9)); B.scale.setScalar(1.25); }
     M.animBirkir(B, t, { talk: talker === 'birkir' || laugh ? 1 : 0, roar: Math.max(roar, jump > .12 ? 1 : 0) });
     for (const m of teams) { m.y += (m.ty - m.y) * Math.min(1, dt * (m.gone ? 3.2 : 2.2)); m.m.forEach((p, i) => { const s = Math.sin(t * 1.4 + i + m.x) * .06; p.rig.position.set(p.hx + s * 2, m.y, 0); p.rig.rotation.z = Math.PI + s; p.rig.visible = m.y > -1.2; M.pose(p.obj, m.gone || m.shock ? 'flail' : fear ? 'scared' : 'hang', t); const L = Math.max(.01, 8.5 - m.y); p.rope.visible = !m.gone; p.rope.scale.y = L; p.rope.position.set(p.hx + s, m.y + L / 2, 0); }); }
@@ -413,9 +414,15 @@ async function lava() {
     if (!deck.length) deck = shuffle(C.QUESTIONS); const q = deck.pop(), title = fill(q[0], subj.name); draw(T);
     alive().forEach(t => t.m.forEach(p => show(p, ...wait(t === T ? 'Your turn!' : 'Relax for a moment'))));
     if (Q.coins >= PRICE) {
-      setActive(Q); draw(Q); near(Q); panel(`<h2>${esc(Q.name)} is rich enough to be dangerous</h2><p>${esc(liar.name)} decides: spend ${PRICE} coins on Thunder Roulette against ${esc(T.name)}?</p>`); Q.m.forEach(p => p !== liar && show(p, ...wait(`${liar.name} decides`, 'Thunder Roulette, yes or no? Shout your advice!'))); show(liar, 'choose', { title: `Spend ${PRICE} coins on Thunder Roulette against ${T.name}?`, options: ['Yes. Pull the lever!', 'No, save the coins'] });
-      const r = await collect([liar], 20, (p, m) => m.v === 0 || m.v === 1 ? m.v : undefined); Q.m.forEach(p => show(p, ...wait('Got it')));
-      if ([...r.values()][0] === 0) { Q.coins -= PRICE; draw(T); await roulette(Q, T); if (alive().length < 2) break; if (!T.lives || !Q.lives) continue; A.play('lava'); draw(T); }
+      // everybody watches one player decide
+      setActive(Q, liar); draw(Q); near(Q); A.play(null); A.sfx.click(); const ask = panel(`<div class="sub">${esc(Q.name)} has ${Q.coins} coins</div><h2>${esc(liar.name)} can start Thunder Roulette!</h2><p>Will ${esc(liar.name)} spend ${PRICE} coins and challenge ${esc(T.name)}?</p>`);
+      alive().forEach(t => t.m.forEach(p => p !== liar && show(p, ...(t === T ? wait('Uh oh...', `${liar.name} is deciding if you must play Thunder Roulette`) : t === Q ? wait(`${liar.name} decides`, 'Thunder Roulette, yes or no? Shout your advice!') : wait('Roulette?', `${liar.name} is deciding. Look at the TV`)))));
+      show(liar, 'choose', { title: `Spend ${PRICE} coins on Thunder Roulette against ${T.name}?`, options: ['Yes. Pull the lever!', 'No, save the coins'] });
+      const beat = setInterval(() => A.sfx.heart(), 1100 / FAST), r = await collect([liar], 20, (p, m) => m.v === 0 || m.v === 1 ? m.v : undefined); clearInterval(beat); const yes = r.get(liar) === 0; show(liar, ...wait('Got it', 'Look at the TV'));
+      ask.querySelector('h2').textContent = '...'; ask.querySelector('p').textContent = ''; A.sfx.heart(); await sleep(1.1);
+      ask.querySelector('h2').textContent = yes ? `${liar.name} says YES!` : `${liar.name} says no`; ask.querySelector('p').textContent = yes ? `${T.name}, you have been challenged!` : `${T.name} can breathe again. The coins are saved.`; if (yes) { A.sfx.zap(); S.shake(.8); A.scream(); } else A.sfx.blip(); await sleep(yes ? 2 : 1.7);
+      if (yes) { Q.coins -= PRICE; draw(T); await roulette(Q, T); if (alive().length < 2) break; if (!T.lives || !Q.lives) continue; }
+      A.play('lava'); draw(T);
     }
     setActive(T); draw(T); near(T); const box = panel(`<div class="sub">A question for ${esc(T.name)}</div><h2>${esc(title)}</h2><p>${esc(subj.name)} writes the truth. ${esc(liar.name)} from ${esc(Q.name)} writes a lie. ${esc(guess.name)} will have to choose.</p>`); A.sfx.blip(); A.speak(title, 'text', FAST);
     alive().forEach(t => t.m.forEach(p => p !== subj && p !== liar && show(p, ...wait(p === guess ? 'Get ready to choose' : 'Watch the TV', title))));
