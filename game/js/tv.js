@@ -225,8 +225,8 @@ async function battle() {
   clear(); A.play('battle'); const loc = S.setScene(S.arena()), Z = place(M.pikpik(), 4.2, .3, -5, -.65, 1.5), n = players.length; let alert = 0, hop = 0;
   players.forEach((p, i) => { const cols = Math.ceil(n / 2), row = i / cols | 0, c = i % cols - (Math.min(cols, n - row * cols) - 1) / 2; place(fresh(p), -3.6 + c * 1.15 + row * .5, .28, 2 + row * 2 + c * .55, 2.45, .85); p.hp = 100; p.act = 'idle'; p.tag = S.label(p.obj, p.name, { h: 2.4 }); p.tag.insertAdjacentHTML('beforeend', '<i><b></b></i>'); });
   loc.update = (dt, t) => { hop = Math.max(0, hop - dt * 3); Z.position.y = .3 + Math.sin(hop * Math.PI) * 1.1; M.animPik(Z, t, { alert }); players.forEach(p => M.pose(p.obj, p.act, t)); };
-  S.camTo(V(-9, 5.6, 11.5), V(.6, 1.6, -1), 2, true);
-  const hp = el('hp slab', '<span>PIKI PIKI</span><i><b></b></i>'), bar = hp.querySelector('b'), ban = el('hx-banner slab', '<div class="big">Beat Piki Piki!</div><p>It strikes first. Hold on!</p>'); ban.style.maxWidth = '74%';
+  S.camTo(V(-9, 5.6, 11.5), V(.6, .75, -1), 2, true);
+  const hp = el('hp slab', '<span>PIKI PIKI</span><i><b></b></i>'), bar = hp.querySelector('b'), ban = el('hx-banner slab low', '<div class="big">Beat Piki Piki!</div><p>It strikes first. Hold on!</p>'); ban.style.maxWidth = '74%';
   let zhp = 100; const setZ = v => { zhp = v; bar.style.width = v + '%'; bar.style.background = v < 25 ? '#e0452c' : v < 55 ? '#ffc52e' : '#69c24a'; }, setP = (p, v) => { p.hp = v; const b = p.tag.querySelector('b'); b.style.width = v + '%'; b.style.background = v < 30 ? '#e0452c' : '#69c24a'; };
   const mouth = () => Z.position.clone().add(V(-.4, 1.8, .6)), say2 = (a, b = '') => { ban.innerHTML = `<div class="big">${a}</div><p>${b}</p>`; };
   const PZ = [66, 34, 4], PP = [72, 41, 12];           // life left after each round: Piki Piki, and the players
